@@ -81,7 +81,8 @@ function ActiveGoogleSignInButton({ label }) {
 }
 
 export default function GoogleSignInButton({ label = 'Continue with Google' }) {
-  const hasClientId = Boolean(GOOGLE_CLIENT_ID || GOOGLE_ANDROID_CLIENT_ID || GOOGLE_IOS_CLIENT_ID);
+  const clientId = (GOOGLE_CLIENT_ID || GOOGLE_ANDROID_CLIENT_ID || GOOGLE_IOS_CLIENT_ID || '').trim();
+  const hasClientId = clientId.length > 10;
 
   if (hasClientId) {
     return <ActiveGoogleSignInButton label={label} />;
