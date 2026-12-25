@@ -14,16 +14,46 @@ import { COLORS, RADIUS } from '../theme/tokens';
 
 WebBrowser.maybeCompleteAuthSession();
 
-export default function GoogleSignInButton({ label = 'Continue with Google' }) {
+function GoogleButtonView({ label, busy, disabled, onPress }) {
+  return (
+    <View style={styles.wrap}>
+      <View style={styles.dividerRow}>
+        <View style={styles.dividerLine} />
+        <Text style={styles.dividerText}>OR</Text>
+        <View style={styles.dividerLine} />
+      </View>
+
+      <TouchableOpacity
+        activeOpacity={0.8}
+        disabled={busy || disabled}
+        onPress={onPress}
+        style={[styles.btn, busy && { opacity: 0.7 }]}
+      >
+        {busy ? (
+          <ActivityIndicator size="small" color={COLORS.navy} />
+        ) : (
+          <>
+            <View style={styles.gBadge}>
+              <Ionicons name="logo-google" size={16} color="#ea4335" />
+            </View>
+            <Text style={styles.btnText}>{label}</Text>
+          </>
+        )}
+      </TouchableOpacity>
+    </View>
+  );
+}
+
+function ActiveGoogleSignInButton({ label }) {
   const { googleLogin } = useAuth();
   const [busy, setBusy] = useState(false);
 
-  const hasClientId = Boolean(GOOGLE_CLIENT_ID || GOOGLE_ANDROID_CLIENT_ID || GOOGLE_IOS_CLIENT_ID);
+  const clientId = GOOGLE_CLIENT_ID || GOOGLE_ANDROID_CLIENT_ID || GOOGLE_IOS_CLIENT_ID;
 
   const [request, response, promptAsync] = Google.useAuthRequest({
-    webClientId: GOOGLE_CLIENT_ID || undefined,
-    androidClientId: GOOGLE_ANDROID_CLIENT_ID || GOOGLE_CLIENT_ID || undefined,
-    iosClientId: GOOGLE_IOS_CLIENT_ID || GOOGLE_CLIENT_ID || undefined,
+    webClientId: GOOGLE_CLIENT_ID || clientId,
+    androidClientId: GOOGLE_ANDROID_CLIENT_ID || clientId,
+    iosClientId: GOOGLE_IOS_CLIENT_ID || clientId,
   });
 
   useEffect(() => {
@@ -41,43 +71,35 @@ export default function GoogleSignInButton({ label = 'Continue with Google' }) {
     }
   }, [response, googleLogin]);
 
-  const handlePress = () => {
-    if (!hasClientId) {
-      Alert.alert(
-        'Google OAuth Setup Required',
-        'Add EXPO_PUBLIC_GOOGLE_CLIENT_ID in Claim-Ease-MobileApp/.env (from Google Cloud Console → OAuth 2.0 Client IDs) and restart Expo.'
-      );
-      return;
-    }
-    promptAsync();
-  };
+  return (
+    <GoogleButtonView
+      label={label}
+      busy={busy}
+      disabled={!request}
+      onPress={() => promptAsync()}
+    />
+  );
+}
+
+export default function GoogleSignInButton({ label = 'Continue with Google' }) {
+  const hasClientId = Boolean(GOOGLE_CLIENT_ID || GOOGLE_ANDROID_CLIENT_ID || GOOGLE_IOS_CLIENT_ID);
+
+  if (hasClientId) {
+    return <ActiveGoogleSignInButton label={label} />;
+  }
 
   return (
-    <View style={styles.wrap}>
-      <View style={styles.dividerRow}>
-        <View style={styles.dividerLine} />
-        <Text style={styles.dividerText}>OR</Text>
-        <View style={styles.dividerLine} />
-      </View>
-
-      <TouchableOpacity
-        activeOpacity={0.8}
-        disabled={busy || (hasClientId && !request)}
-        onPress={handlePress}
-        style={[styles.btn, busy && { opacity: 0.7 }]}
-      >
-        {busy ? (
-          <ActivityIndicator size="small" color={COLORS.navy} />
-        ) : (
-          <>
-            <View style={styles.gBadge}>
-              <Ionicons name="logo-google" size={16} color="#ea4335" />
-            </View>
-            <Text style={styles.btnText}>{label}</Text>
-          </>
-        )}
-      </TouchableOpacity>
-    </View>
+    <GoogleButtonView
+      label={label}
+      busy={false}
+      disabled={false}
+      onPress={() =>
+        Alert.alert(
+          'Google OAuth Setup Required',
+          'Add EXPO_PUBLIC_GOOGLE_CLIENT_ID in Claim-Ease-MobileApp/.env (from Google Cloud Console → OAuth 2.0 Client IDs) and restart Expo.'
+        )
+      }
+    />
   );
 }
 
