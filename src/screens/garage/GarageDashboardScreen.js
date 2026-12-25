@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { estimateApi } from '../../api';
 import { getErrorMessage } from '../../api/axiosInstance';
+import ScreenLayout from '../../components/ScreenLayout';
 import PageTitleBanner from '../../components/PageTitleBanner';
 import { Button, Card, ChipSelector, EmptyState, LoadingView, StatCard, StatusBadge } from '../../components/UI';
 import { COLORS, RADIUS } from '../../theme/tokens';
@@ -40,10 +41,12 @@ export default function GarageDashboardScreen({ navigation }) {
     filter === 'REQUESTED' ? pending : filter === 'SELECTED' ? awarded : estimates;
 
   return (
-    <ScrollView
-      style={styles.root}
-      contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
+    <ScreenLayout
+      refreshing={refreshing}
+      onRefresh={() => {
+        setRefreshing(true);
+        load();
+      }}
     >
       <PageTitleBanner
         title="Approved Garage Portal"
@@ -66,6 +69,7 @@ export default function GarageDashboardScreen({ navigation }) {
       </View>
 
       <ChipSelector
+        horizontal
         options={[
           { value: 'ALL', label: `All (${estimates.length})` },
           { value: 'REQUESTED', label: `Pending Quotes (${pending.length})` },
@@ -132,25 +136,23 @@ export default function GarageDashboardScreen({ navigation }) {
           ))
         )}
       </Card>
-    </ScrollView>
+    </ScreenLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: COLORS.bg },
-  content: { padding: 14, paddingBottom: 30 },
-  kpiRow: { flexDirection: 'row', gap: 10, marginBottom: 12 },
+  kpiRow: { flexDirection: 'row', gap: 12, marginBottom: 14 },
   itemCard: {
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: RADIUS.md,
-    padding: 12,
-    marginBottom: 9,
+    padding: 13,
+    marginBottom: 10,
     backgroundColor: '#fafcff',
   },
-  rowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 },
+  rowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 },
   title: { fontSize: 13, fontWeight: '800', color: COLORS.text },
-  sub: { fontSize: 11, color: COLORS.textMuted, marginTop: 2 },
-  amount: { fontSize: 13, fontWeight: '800', color: COLORS.navy, marginTop: 6 },
-  actions: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  sub: { fontSize: 11, color: COLORS.textMuted, marginTop: 3 },
+  amount: { fontSize: 13, fontWeight: '800', color: COLORS.navy, marginTop: 8 },
+  actions: { flexDirection: 'row', gap: 8, marginTop: 12 },
 });

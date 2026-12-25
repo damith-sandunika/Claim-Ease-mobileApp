@@ -1,8 +1,9 @@
 import React from 'react';
-import { Alert, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { WEB_BASE_URL } from '../../config/env';
+import ScreenLayout from '../../components/ScreenLayout';
 import PageTitleBanner from '../../components/PageTitleBanner';
 import { Button, Card, InfoRow, StatusBadge } from '../../components/UI';
 import { COLORS, RADIUS } from '../../theme/tokens';
@@ -19,7 +20,7 @@ export default function ProfileScreen() {
   };
 
   return (
-    <ScrollView style={styles.root} contentContainerStyle={styles.content}>
+    <ScreenLayout>
       <PageTitleBanner
         title="My Profile & Account"
         subtitle="Account details, role permissions, and portal links"
@@ -68,17 +69,15 @@ export default function ProfileScreen() {
           />
         </View>
       </Card>
-    </ScrollView>
+    </ScreenLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: COLORS.bg },
-  content: { padding: 14, paddingBottom: 32 },
   avatarRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   avatar: {
-    width: 56,
-    height: 56,
+    width: 58,
+    height: 58,
     borderRadius: RADIUS.lg,
     backgroundColor: COLORS.navy,
     alignItems: 'center',
@@ -87,5 +86,5 @@ const styles = StyleSheet.create({
   avatarText: { color: '#ffffff', fontSize: 20, fontWeight: '800' },
   name: { fontSize: 16, fontWeight: '800', color: COLORS.text },
   email: { fontSize: 12, color: COLORS.textMuted, marginTop: 2 },
-  btnStack: { marginTop: 14, gap: 10 },
+  btnStack: { marginTop: 16, gap: 10 },
 });

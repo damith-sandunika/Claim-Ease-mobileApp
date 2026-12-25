@@ -1,10 +1,9 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { StyleSheet, Text, View } from 'react-native';
 import { COLORS, RADIUS, SHADOW } from '../theme/tokens';
 
 // Exact 1:1 mobile replica of Claim-Ease-Frondend PageTitleBanner with signature diagonal blue diamond ribbons
-export default function PageTitleBanner({ title, subtitle, badges = null, actions = null, onBack = null }) {
+export default function PageTitleBanner({ title, subtitle, badges = null, actions = null }) {
   return (
     <View style={styles.outer}>
       <View style={[styles.banner, SHADOW.card]}>
@@ -15,21 +14,14 @@ export default function PageTitleBanner({ title, subtitle, badges = null, action
           <View style={styles.ribbonLg} />
         </View>
 
-        <View style={styles.leftRow}>
-          {onBack && (
-            <TouchableOpacity onPress={onBack} style={styles.backBtn} activeOpacity={0.75}>
-              <Ionicons name="arrow-back" size={18} color={COLORS.textSecondary} />
-            </TouchableOpacity>
-          )}
-          <View style={{ flex: 1 }}>
-            <View style={styles.titleRow}>
-              <Text style={styles.title} numberOfLines={1}>{title}</Text>
-              {badges}
-            </View>
-            {subtitle ? (
-              <Text style={styles.subtitle} numberOfLines={2}>{subtitle}</Text>
-            ) : null}
+        <View style={styles.contentWrap}>
+          <View style={styles.titleRow}>
+            <Text style={styles.title} numberOfLines={2}>{title}</Text>
+            {badges}
           </View>
+          {subtitle ? (
+            <Text style={styles.subtitle} numberOfLines={2}>{subtitle}</Text>
+          ) : null}
         </View>
 
         {actions ? <View style={styles.actionsRow}>{actions}</View> : null}
@@ -40,15 +32,15 @@ export default function PageTitleBanner({ title, subtitle, badges = null, action
 
 const styles = StyleSheet.create({
   outer: {
-    marginBottom: 12,
+    marginBottom: 14,
   },
   banner: {
     backgroundColor: '#ffffff',
     borderRadius: RADIUS.md,
     borderWidth: 1,
     borderColor: COLORS.border,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingHorizontal: 15,
+    paddingVertical: 14,
     overflow: 'hidden',
     position: 'relative',
   },
@@ -60,8 +52,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 68,
     top: -12,
-    width: 58,
-    height: 58,
+    width: 60,
+    height: 60,
     borderRadius: 10,
     backgroundColor: 'rgba(219, 234, 254, 0.55)',
     transform: [{ rotate: '45deg' }],
@@ -70,8 +62,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 26,
     top: -18,
-    width: 82,
-    height: 82,
+    width: 84,
+    height: 84,
     borderRadius: 12,
     backgroundColor: 'rgba(191, 219, 254, 0.45)',
     transform: [{ rotate: '45deg' }],
@@ -80,33 +72,20 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: -28,
     top: -26,
-    width: 104,
-    height: 104,
+    width: 108,
+    height: 108,
     borderRadius: 14,
     backgroundColor: 'rgba(147, 197, 253, 0.35)',
     transform: [{ rotate: '45deg' }],
   },
-  leftRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
+  contentWrap: {
     zIndex: 2,
-  },
-  backBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.bg,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   titleRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
   },
   title: {
     fontSize: 16,
@@ -115,16 +94,17 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
   subtitle: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '500',
     color: COLORS.textMuted,
-    marginTop: 2,
+    marginTop: 4,
+    lineHeight: 17,
   },
   actionsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
-    marginTop: 10,
+    marginTop: 12,
     zIndex: 2,
   },
 });

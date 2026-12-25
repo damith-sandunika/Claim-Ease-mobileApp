@@ -1,14 +1,16 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { notificationApi } from '../../api';
 import { getErrorMessage } from '../../api/axiosInstance';
-import PageTitleBanner from '../../components/PageTitleBanner';
+import { StackHeader } from '../../components/ScreenLayout';
 import { Button, EmptyState, LoadingView } from '../../components/UI';
 import { COLORS, RADIUS, SHADOW } from '../../theme/tokens';
 import { formatDateTime } from '../../utils/constants';
 
 export default function NotificationsScreen({ navigation }) {
+  const insets = useSafeAreaInsets();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -48,75 +50,85 @@ export default function NotificationsScreen({ navigation }) {
     }
   };
 
-  if (loading) return <LoadingView text="Loading notifications..." />;
-
   return (
     <View style={styles.container}>
-      <FlatList
-        data={items}
-        keyExtractor={(item) => String(item.id)}
-        contentContainerStyle={styles.list}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
-        ListHeaderComponent={
-          <PageTitleBanner
-            title="Notifications"
-            subtitle="Live claim alerts, assignments, approvals, and payment updates"
-            onBack={() => navigation.goBack()}
-            actions={
-              items.some((i) => !i.isRead) ? (
-                <Button title="Mark All Read" size="sm" variant="secondary" onPress={markAllRead} />
-              ) : null
-            }
-          />
+      <StackHeader
+        title="Notifications"
+        subtitle="Live claim alerts, assignments & approvals"
+        onBack={() => navigation.goBack()}
+        right={
+          items.some((i) => !i.isRead) ? (
+            <Button title="Mark Read" size="sm" variant="secondary" onPress={markAllRead} />
+          ) : null
         }
-        ListEmptyComponent={
-          <EmptyState
-            icon={<Ionicons name="notifications-off-outline" size={24} color={COLORS.primary} />}
-            title="No notifications yet"
-            subtitle="You'll receive real-time alerts here as claims progress."
-          />
-        }
-        renderItem={({ item }) => (
-          <TouchableOpacity
-            onPress={() => handleOpen(item)}
-            activeOpacity={0.75}
-            style={[
-              styles.card,
-              SHADOW.card,
-              !item.isRead && { borderLeftWidth: 3, borderLeftColor: COLORS.primary, backgroundColor: '#f8fbff' },
-            ]}
-          >
-            <View style={styles.row}>
-              <Text style={styles.title} numberOfLines={1}>{item.title}</Text>
-              {!item.isRead && <View style={styles.unreadDot} />}
-            </View>
-            <Text style={styles.msg}>{item.message}</Text>
-            <View style={styles.metaRow}>
-              <Text style={styles.metaText}>{item.claimNumber || 'System'}</Text>
-              <Text style={styles.metaText}>{formatDateTime(item.createdAt)}</Text>
-            </View>
-          </TouchableOpacity>
-        )}
       />
+      {loading ? (
+        <LoadingView text="Loading notifications..." />
+      ) : (
+        <FlatList
+          data={items}
+          keyExtractor={(item) => String(item.id)}
+          contentContainerStyle={[styles.list, { paddingBottom: Math.max(insets.bottom, 16) + 20 }]}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => {
+                setRefreshing(true);
+                load();
+              }}
+              colors={[COLORS.navy]}
+            />
+          }
+          ListEmptyComponent={
+            <EmptyState
+              icon={<Ionicons name="notifications-off-outline" size={24} color={COLORS.primary} />}
+              title="No notifications yet"
+              subtitle="You'll receive real-time alerts here as claims progress."
+            />
+          }
+          renderItem={({ item }) => (
+            <TouchableOpacity
+              onPress={() => handleOpen(item)}
+              activeOpacity={0.75}
+              style={[
+                styles.card,
+                SHADOW.card,
+                !item.isRead && { borderLeftWidth: 3, borderLeftColor: COLORS.primary, backgroundColor: '#f8fbff' },
+              ]}
+            >
+              <View style={styles.row}>
+                <Text style={styles.title} numberOfLines={1}>{item.title}</Text>
+                {!item.isRead && <View style={styles.unreadDot} />}
+              </View>
+              <Text style={styles.msg}>{item.message}</Text>
+              <View style={styles.metaRow}>
+                <Text style={styles.metaText}>{item.claimNumber || 'System'}</Text>
+                <Text style={styles.metaText}>{formatDateTime(item.createdAt)}</Text>
+              </View>
+            </TouchableOpacity>
+          )}
+        />
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.bg },
-  list: { padding: 14, paddingBottom: 28 },
+  list: { paddingHorizontal: 16, paddingTop: 14 },
   card: {
     backgroundColor: '#ffffff',
     borderRadius: RADIUS.md,
     borderWidth: 1,
     borderColor: COLORS.border,
-    padding: 13,
+    padding: 14,
     marginBottom: 10,
   },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   title: { fontSize: 13, fontWeight: '800', color: COLORS.text, flex: 1 },
   unreadDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: COLORS.primary },
-  msg: { fontSize: 12, color: COLORS.textSecondary, marginTop: 4, lineHeight: 18 },
-  metaRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
+  msg: { fontSize: 12, color: COLORS.textSecondary, marginTop: 5, lineHeight: 18 },
+  metaRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 },
   metaText: { fontSize: 10, fontWeight: '700', color: COLORS.textMuted },
 });

@@ -1,16 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  Alert,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { claimApi, policyApi } from '../../api';
 import { getErrorMessage } from '../../api/axiosInstance';
+import ScreenLayout from '../../components/ScreenLayout';
 import PageTitleBanner from '../../components/PageTitleBanner';
 import { Button, Card, EmptyState, LoadingView, StatCard, StatusBadge } from '../../components/UI';
 import { COLORS, RADIUS } from '../../theme/tokens';
@@ -47,10 +40,12 @@ export default function PolicyholderDashboardScreen({ navigation }) {
   const openClaims = claims.filter((c) => !['PAID', 'REJECTED'].includes(c.status));
 
   return (
-    <ScrollView
-      style={styles.root}
-      contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
+    <ScreenLayout
+      refreshing={refreshing}
+      onRefresh={() => {
+        setRefreshing(true);
+        load();
+      }}
     >
       <PageTitleBanner
         title="My Insurance Dashboard"
@@ -143,40 +138,40 @@ export default function PolicyholderDashboardScreen({ navigation }) {
                     Approved: {formatRs(c.approvedAmount)}
                   </Text>
                 ) : (
-                  <Text style={[styles.metaText, { color: COLORS.primary }]}>View Details →</Text>
+                  <Text style={[styles.metaText, { color: COLORS.primary, fontWeight: '700' }]}>
+                    View Details →
+                  </Text>
                 )}
               </View>
             </TouchableOpacity>
           ))
         )}
       </Card>
-    </ScrollView>
+    </ScreenLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: COLORS.bg },
-  content: { padding: 14, paddingBottom: 30 },
-  kpiRow: { flexDirection: 'row', gap: 10, marginBottom: 12 },
+  kpiRow: { flexDirection: 'row', gap: 12, marginBottom: 14 },
   itemCard: {
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: RADIUS.md,
-    padding: 12,
-    marginBottom: 8,
+    padding: 13,
+    marginBottom: 10,
     backgroundColor: '#fafcff',
   },
-  itemTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
+  itemTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
   itemTitle: { fontSize: 13, fontWeight: '800', color: COLORS.text },
-  itemSub: { fontSize: 11, color: COLORS.textMuted, marginTop: 2 },
+  itemSub: { fontSize: 11, color: COLORS.textMuted, marginTop: 3 },
   itemFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 8,
-    paddingTop: 7,
+    marginTop: 10,
+    paddingTop: 8,
     borderTopWidth: 1,
     borderTopColor: COLORS.surface,
   },
   metaText: { fontSize: 11, fontWeight: '600', color: COLORS.textSecondary },
-  emptyInline: { fontSize: 12, color: COLORS.textMuted, textAlign: 'center', paddingVertical: 14 },
+  emptyInline: { fontSize: 12, color: COLORS.textMuted, textAlign: 'center', paddingVertical: 16 },
 });

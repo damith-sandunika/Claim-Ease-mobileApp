@@ -9,6 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { claimApi } from '../../api';
 import { getErrorMessage } from '../../api/axiosInstance';
@@ -28,6 +29,7 @@ const FILTER_OPTIONS = [
 ];
 
 export default function ClaimsQueueScreen({ navigation }) {
+  const insets = useSafeAreaInsets();
   const [claims, setClaims] = useState([]);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -71,8 +73,18 @@ export default function ClaimsQueueScreen({ navigation }) {
       <FlatList
         data={filtered}
         keyExtractor={(item) => String(item.id)}
-        contentContainerStyle={styles.list}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
+        contentContainerStyle={[styles.list, { paddingBottom: Math.max(insets.bottom, 16) + 20 }]}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              setRefreshing(true);
+              load();
+            }}
+            colors={[COLORS.navy]}
+          />
+        }
         ListHeaderComponent={
           <View>
             <PageTitleBanner
@@ -80,7 +92,7 @@ export default function ClaimsQueueScreen({ navigation }) {
               subtitle={`${filtered.length} of ${claims.length} claim(s)`}
             />
             <View style={styles.searchBox}>
-              <Ionicons name="search-outline" size={16} color={COLORS.textMuted} />
+              <Ionicons name="search-outline" size={17} color={COLORS.textMuted} />
               <TextInput
                 value={search}
                 onChangeText={setSearch}
@@ -89,7 +101,7 @@ export default function ClaimsQueueScreen({ navigation }) {
                 style={styles.searchInput}
               />
             </View>
-            <ChipSelector options={FILTER_OPTIONS} value={statusFilter} onChange={setStatusFilter} />
+            <ChipSelector horizontal options={FILTER_OPTIONS} value={statusFilter} onChange={setStatusFilter} />
           </View>
         }
         ListEmptyComponent={
@@ -131,7 +143,7 @@ export default function ClaimsQueueScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: COLORS.bg },
-  list: { padding: 14, paddingBottom: 30 },
+  list: { paddingHorizontal: 16, paddingTop: 14 },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -140,26 +152,26 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.borderStrong,
     borderRadius: RADIUS.md,
-    paddingHorizontal: 12,
-    marginBottom: 10,
+    paddingHorizontal: 13,
+    marginBottom: 12,
   },
-  searchInput: { flex: 1, paddingVertical: 9, fontSize: 13, color: COLORS.text },
+  searchInput: { flex: 1, paddingVertical: 10, fontSize: 13, color: COLORS.text },
   card: {
     backgroundColor: '#ffffff',
     borderRadius: RADIUS.md,
     borderWidth: 1,
     borderColor: COLORS.border,
-    padding: 12,
-    marginBottom: 9,
+    padding: 13,
+    marginBottom: 10,
   },
-  rowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 },
+  rowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 },
   title: { fontSize: 13, fontWeight: '800', color: COLORS.text },
-  sub: { fontSize: 11, color: COLORS.textMuted, marginTop: 2 },
+  sub: { fontSize: 11, color: COLORS.textMuted, marginTop: 3 },
   rowFoot: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 8,
-    paddingTop: 7,
+    marginTop: 10,
+    paddingTop: 8,
     borderTopWidth: 1,
     borderTopColor: COLORS.surface,
   },

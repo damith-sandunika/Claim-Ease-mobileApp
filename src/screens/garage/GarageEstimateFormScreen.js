@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { estimateApi } from '../../api';
 import { getErrorMessage } from '../../api/axiosInstance';
-import PageTitleBanner from '../../components/PageTitleBanner';
+import ScreenLayout from '../../components/ScreenLayout';
 import { Button, Card, ChipSelector, InputField } from '../../components/UI';
 import { COLORS, RADIUS } from '../../theme/tokens';
 import { formatRs, LINE_ITEM_CATEGORIES } from '../../utils/constants';
@@ -86,17 +86,16 @@ export default function GarageEstimateFormScreen({ route, navigation }) {
   };
 
   return (
-    <ScrollView style={styles.root} contentContainerStyle={styles.content}>
-      <PageTitleBanner
-        title={isFinalBill ? `Final Bill • ${claimNumber}` : `Submit Quote • ${claimNumber}`}
-        subtitle={
-          isFinalBill
-            ? 'Submit completed repair invoice for final payout'
-            : 'Build itemized parts, labor, and paint repair quote'
-        }
-        onBack={() => navigation.goBack()}
-      />
-
+    <ScreenLayout
+      headerTitle={isFinalBill ? `Final Bill • ${claimNumber}` : `Submit Quote • ${claimNumber}`}
+      headerSubtitle={
+        isFinalBill
+          ? 'Submit completed repair invoice for final payout'
+          : 'Build itemized parts, labor & paint repair quote'
+      }
+      onBack={() => navigation.goBack()}
+      keyboardAvoiding
+    >
       {isFinalBill ? (
         <Card title="Final Repair Invoice">
           <InputField
@@ -137,7 +136,7 @@ export default function GarageEstimateFormScreen({ route, navigation }) {
                   <Text style={styles.lineTitle}>Item #{idx + 1}</Text>
                   {items.length > 1 && (
                     <TouchableOpacity onPress={() => removeItem(idx)}>
-                      <Ionicons name="trash-outline" size={16} color={COLORS.rose} />
+                      <Ionicons name="trash-outline" size={17} color={COLORS.rose} />
                     </TouchableOpacity>
                   )}
                 </View>
@@ -205,22 +204,20 @@ export default function GarageEstimateFormScreen({ route, navigation }) {
           </Card>
         </>
       )}
-    </ScrollView>
+    </ScreenLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: COLORS.bg },
-  content: { padding: 14, paddingBottom: 34 },
   lineBox: {
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: RADIUS.md,
-    padding: 11,
-    marginBottom: 10,
+    padding: 13,
+    marginBottom: 12,
     backgroundColor: '#fafcff',
   },
-  lineHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
+  lineHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
   lineTitle: { fontSize: 12, fontWeight: '800', color: COLORS.navy },
   twoCol: { flexDirection: 'row', gap: 10 },
   totalBar: {
@@ -231,7 +228,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.primaryBorder,
     borderRadius: RADIUS.md,
-    padding: 12,
+    padding: 14,
     marginTop: 4,
   },
   totalLabel: { fontSize: 12, fontWeight: '700', color: COLORS.navy },

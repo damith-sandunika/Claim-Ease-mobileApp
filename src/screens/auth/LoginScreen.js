@@ -5,11 +5,13 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { getErrorMessage } from '../../api/axiosInstance';
@@ -19,6 +21,8 @@ import { COLORS, RADIUS, SHADOW } from '../../theme/tokens';
 const logoImg = require('../../../assets/claimease-logo.png');
 
 export default function LoginScreen({ navigation }) {
+  const insets = useSafeAreaInsets();
+  const topPad = Math.max(insets.top, Platform.OS === 'android' ? StatusBar.currentHeight || 0 : 0);
   const { login, branding } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -43,14 +47,15 @@ export default function LoginScreen({ navigation }) {
   return (
     <KeyboardAvoidingView
       style={styles.root}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <ScrollView
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[styles.scroll, { paddingBottom: Math.max(insets.bottom, 24) + 16 }]}
         keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
-        {/* Top Navy Hero Banner matching ClaimEase Web AuthLayout */}
-        <View style={styles.hero}>
+        {/* Top Brand Navy Hero with Dynamic SafeArea Top Padding */}
+        <View style={[styles.hero, { paddingTop: topPad + 30 }]}>
           <View style={styles.logoCard}>
             <Image source={logoImg} style={styles.logo} resizeMode="contain" />
           </View>
@@ -77,26 +82,23 @@ export default function LoginScreen({ navigation }) {
             autoCorrect={false}
           />
 
-          <View style={{ position: 'relative' }}>
-            <InputField
-              label="Password"
-              value={password}
-              onChangeText={setPassword}
-              placeholder="Enter your password"
-              secureTextEntry={!showPass}
-              autoCapitalize="none"
-            />
-            <TouchableOpacity
-              onPress={() => setShowPass((v) => !v)}
-              style={styles.eyeBtn}
-            >
-              <Ionicons
-                name={showPass ? 'eye-off-outline' : 'eye-outline'}
-                size={20}
-                color={COLORS.textMuted}
-              />
-            </TouchableOpacity>
-          </View>
+          <InputField
+            label="Password"
+            value={password}
+            onChangeText={setPassword}
+            placeholder="Enter your password"
+            secureTextEntry={!showPass}
+            autoCapitalize="none"
+            rightElement={
+              <TouchableOpacity onPress={() => setShowPass((v) => !v)} style={styles.eyeBtn}>
+                <Ionicons
+                  name={showPass ? 'eye-off-outline' : 'eye-outline'}
+                  size={20}
+                  color={COLORS.textMuted}
+                />
+              </TouchableOpacity>
+            }
+          />
 
           <Button
             title="Sign In"
@@ -132,44 +134,45 @@ const styles = StyleSheet.create({
   scroll: { flexGrow: 1 },
   hero: {
     backgroundColor: COLORS.navy,
-    paddingTop: 64,
-    paddingBottom: 38,
+    paddingBottom: 42,
     paddingHorizontal: 24,
     alignItems: 'center',
     borderBottomWidth: 3,
     borderBottomColor: COLORS.maroon,
   },
   logoCard: {
-    width: 74,
-    height: 74,
+    width: 78,
+    height: 78,
     borderRadius: RADIUS.xl,
     backgroundColor: '#ffffff',
     padding: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 12,
+    marginBottom: 14,
   },
-  logo: { width: 58, height: 58 },
+  logo: { width: 62, height: 62 },
   companyName: {
     color: '#ffffff',
     fontSize: 22,
     fontWeight: '800',
     letterSpacing: -0.3,
+    textAlign: 'center',
   },
   tagline: {
     color: '#cbd5e1',
     fontSize: 12,
     fontWeight: '600',
-    marginTop: 4,
+    marginTop: 5,
+    textAlign: 'center',
   },
   formCard: {
     backgroundColor: '#ffffff',
     marginHorizontal: 16,
-    marginTop: -20,
+    marginTop: -22,
     borderRadius: RADIUS.lg,
     borderWidth: 1,
     borderColor: COLORS.border,
-    padding: 18,
+    padding: 20,
   },
   heading: {
     fontSize: 18,
@@ -179,20 +182,18 @@ const styles = StyleSheet.create({
   subHeading: {
     fontSize: 12,
     color: COLORS.textMuted,
-    marginTop: 3,
-    marginBottom: 16,
+    marginTop: 4,
+    marginBottom: 18,
+    lineHeight: 18,
   },
   eyeBtn: {
-    position: 'absolute',
-    right: 12,
-    top: 30,
     padding: 4,
   },
   footerRow: {
     flexDirection: 'row',
     justifyContent: 'center',
-    marginTop: 16,
-    paddingTop: 14,
+    marginTop: 18,
+    paddingTop: 16,
     borderTopWidth: 1,
     borderTopColor: COLORS.surface,
   },
@@ -203,8 +204,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    marginTop: 22,
-    marginBottom: 30,
+    marginTop: 24,
   },
   hotlineText: {
     fontSize: 12,
