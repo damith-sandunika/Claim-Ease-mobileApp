@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import * as Google from 'expo-auth-session/providers/google';
-import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { getErrorMessage } from '../api/axiosInstance';
 import {
@@ -11,6 +10,8 @@ import {
   GOOGLE_IOS_CLIENT_ID,
 } from '../config/env';
 import { COLORS, RADIUS } from '../theme/tokens';
+
+const googleLogo = require('../../assets/google-g-logo.png');
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -33,9 +34,7 @@ function GoogleButtonView({ label, busy, disabled, onPress }) {
           <ActivityIndicator size="small" color={COLORS.navy} />
         ) : (
           <>
-            <View style={styles.gBadge}>
-              <Ionicons name="logo-google" size={16} color="#ea4335" />
-            </View>
+            <Image source={googleLogo} style={styles.gLogo} resizeMode="contain" />
             <Text style={styles.btnText}>{label}</Text>
           </>
         )}
@@ -136,13 +135,9 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 16,
   },
-  gBadge: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: '#fef2f2',
-    alignItems: 'center',
-    justifyContent: 'center',
+  gLogo: {
+    width: 20,
+    height: 20,
   },
   btnText: {
     fontSize: 14,
