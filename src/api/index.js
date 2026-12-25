@@ -2,6 +2,7 @@ import api from './axiosInstance';
 
 export const authApi = {
   login: (payload) => api.post('/auth/login', payload).then((r) => r.data.data),
+  googleLogin: (payload) => api.post('/auth/google', payload).then((r) => r.data.data),
   register: (payload) => api.post('/auth/register', payload).then((r) => r.data.data),
   me: () => api.get('/auth/me').then((r) => r.data.data),
   forgotPassword: (payload) => api.post('/auth/forgot-password', payload).then((r) => r.data),

@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { getErrorMessage } from '../../api/axiosInstance';
 import AuthShell from '../../components/AuthShell';
+import GoogleSignInButton from '../../components/GoogleSignInButton';
 import { Button, InputField } from '../../components/UI';
 import { COLORS } from '../../theme/tokens';
 
@@ -115,6 +116,8 @@ export default function RegisterScreen({ navigation }) {
         icon={<Ionicons name="person-add-outline" size={18} color="#ffffff" />}
         style={{ marginTop: 4 }}
       />
+
+      <GoogleSignInButton label="Sign Up with Google" />
 
       <View style={styles.footerRow}>
         <Text style={styles.footerText}>Already have an account? </Text>

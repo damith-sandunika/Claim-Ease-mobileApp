@@ -84,8 +84,20 @@ export function AuthProvider({ children }) {
     return profile;
   };
 
+  const googleLogin = async ({ idToken, accessToken }) => {
+    const data = await authApi.googleLogin({ idToken, accessToken });
+    const token = data.token || data.accessToken;
+    const profile = data.user || data;
+    if (token) {
+      await SecureStore.setItemAsync(TOKEN_KEY, token);
+    }
+    await SecureStore.setItemAsync(USER_KEY, JSON.stringify(profile));
+    setUser(profile);
+    return profile;
+  };
+
   return (
-    <AuthContext.Provider value={{ user, branding, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, branding, loading, login, googleLogin, register, logout }}>
       {children}
     </AuthContext.Provider>
   );
