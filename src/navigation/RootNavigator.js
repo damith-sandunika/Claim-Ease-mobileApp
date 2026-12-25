@@ -1,13 +1,18 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 
 import { useAuth } from '../context/AuthContext';
 import { notificationApi } from '../api';
+import {
+  setupPushNotifications,
+  showLocalPushBanner,
+  subscribeNotificationTap,
+} from '../services/pushNotifications';
 import { COLORS, RADIUS } from '../theme/tokens';
 import { ROLES } from '../utils/constants';
 import AppHeader from '../components/AppHeader';
@@ -61,14 +66,64 @@ function RoleTabs({ navigation }) {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const [unread, setUnread] = useState(0);
+  const seenIdsRef = useRef(new Set());
+  const initializedRef = useRef(false);
 
   useEffect(() => {
-    const fetchUnread = () => {
-      notificationApi.unreadCount().then((c) => setUnread(c || 0)).catch(() => {});
+    let active = true;
+    setupPushNotifications().catch(() => {});
+
+    const unsubTap = subscribeNotificationTap((claimId) => {
+      if (claimId) {
+        navigation.navigate('ClaimDetail', { claimId });
+      } else {
+        navigation.navigate('Notifications');
+      }
+    });
+
+    const syncNotifications = async () => {
+      try {
+        const list = await notificationApi.list();
+        if (!active || !Array.isArray(list)) return;
+
+        const unreadList = list.filter((n) => !n.isRead);
+        setUnread(unreadList.length);
+
+        if (!initializedRef.current) {
+          list.forEach((n) => seenIdsRef.current.add(n.id));
+          initializedRef.current = true;
+          return;
+        }
+
+        const fresh = unreadList.filter((n) => !seenIdsRef.current.has(n.id));
+        for (const item of fresh.slice(0, 3)) {
+          seenIdsRef.current.add(item.id);
+          await showLocalPushBanner({
+            title: item.title || 'ClaimEase Alert',
+            body: item.message || 'You have a new claim update.',
+            claimId: item.claimId || null,
+          });
+        }
+        list.forEach((n) => seenIdsRef.current.add(n.id));
+      } catch {
+        // ignore transient network errors during background poll
+      }
     };
-    fetchUnread();
-    const unsub = navigation.addListener('focus', fetchUnread);
-    return unsub;
+
+    syncNotifications();
+    const interval = setInterval(syncNotifications, 15000);
+    const unsubFocus = navigation.addListener('focus', syncNotifications);
+    const appStateSub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') syncNotifications();
+    });
+
+    return () => {
+      active = false;
+      clearInterval(interval);
+      unsubTap();
+      unsubFocus();
+      appStateSub.remove();
+    };
   }, [navigation]);
 
   const role = user?.role;
