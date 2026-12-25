@@ -40,14 +40,14 @@ export default function AuthShell({ title, subtitle, onBack = null, children }) 
         bounces={false}
       >
         {/* Locked Brand Navy Top Header */}
-        <View style={[styles.navyHeader, { paddingTop: topPad + 20 }]}>
+        <View style={[styles.navyHeader, { paddingTop: topPad + 44 }]}>
           <View style={styles.decorCircle} pointerEvents="none" />
           <View style={styles.decorDiamond} pointerEvents="none" />
 
           {onBack && (
             <TouchableOpacity
               onPress={onBack}
-              style={[styles.backBtn, { top: topPad + 12 }]}
+              style={[styles.backBtn, { top: topPad + 14 }]}
               activeOpacity={0.75}
             >
               <Ionicons name="arrow-back" size={19} color="#ffffff" />
@@ -88,9 +88,9 @@ const styles = StyleSheet.create({
   navyHeader: {
     backgroundColor: COLORS.navy,
     paddingHorizontal: 20,
-    paddingBottom: 42,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
+    paddingBottom: 58,
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
     overflow: 'hidden',
     position: 'relative',
   },
@@ -141,20 +141,20 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   logoCard: {
-    width: 68,
-    height: 68,
+    width: 76,
+    height: 76,
     borderRadius: RADIUS.xl,
     backgroundColor: '#ffffff',
-    padding: 7,
+    padding: 8,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.3)',
-    marginBottom: 10,
+    borderColor: 'rgba(255,255,255,0.32)',
+    marginBottom: 12,
   },
   logo: {
-    width: 52,
-    height: 52,
+    width: 58,
+    height: 58,
   },
   companyName: {
     color: '#ffffff',
@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: '#ffffff',
     marginHorizontal: 16,
-    marginTop: -24,
+    marginTop: -28,
     borderRadius: RADIUS.xl,
     borderWidth: 1,
     borderColor: COLORS.border,
