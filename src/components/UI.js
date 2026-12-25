@@ -86,7 +86,10 @@ export function Button({
       ) : (
         <>
           {icon}
-          <Text style={[styles.buttonText, { color: textMap[variant] || '#fff', fontSize }]}>
+          <Text
+            numberOfLines={1}
+            style={[styles.buttonText, { color: textMap[variant] || '#fff', fontSize }]}
+          >
             {title}
           </Text>
         </>
