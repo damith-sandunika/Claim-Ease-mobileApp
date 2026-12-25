@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
   Image,
-  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -22,9 +21,9 @@ import {
 import { getErrorMessage } from '../../api/axiosInstance';
 import { resolveFileUrl } from '../../config/env';
 import { useAuth } from '../../context/AuthContext';
-import PageTitleBanner from '../../components/PageTitleBanner';
+import ScreenLayout from '../../components/ScreenLayout';
 import { Button, Card, ChipSelector, InfoRow, InputField, LoadingView, StatusBadge } from '../../components/UI';
-import { COLORS, RADIUS } from '../../theme/tokens';
+import { COLORS, RADIUS, SHADOW } from '../../theme/tokens';
 import {
   formatDateTime,
   formatRs,
@@ -105,37 +104,50 @@ export default function ClaimDetailScreen({ route, navigation }) {
     }
   };
 
-  if (loading || !claim) return <LoadingView text="Loading claim workspace..." />;
+  if (loading || !claim) {
+    return (
+      <ScreenLayout headerTitle="Claim Workspace" onBack={() => navigation.goBack()} scroll={false}>
+        <LoadingView text="Loading claim workspace..." />
+      </ScreenLayout>
+    );
+  }
 
-  const activeStep = STEPS.find((s) => s.key === step) || STEPS[0];
+  const activeStepIndex = Math.max(0, STEPS.findIndex((s) => s.key === step));
+  const activeStep = STEPS[activeStepIndex] || STEPS[0];
   const pendingApproval = (claim.approvals || []).find((a) => a.decision === 'PENDING');
 
   return (
-    <ScrollView
-      style={styles.root}
-      contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
+    <ScreenLayout
+      headerTitle={`${claim.claimNumber} • ${claim.vehicleRegNo}`}
+      headerSubtitle={`${claim.policyholderName} • ${claim.district}`}
+      onBack={() => navigation.goBack()}
+      headerRight={<StatusBadge status={claim.status} />}
+      refreshing={refreshing}
+      onRefresh={() => {
+        setRefreshing(true);
+        load();
+      }}
+      keyboardAvoiding
     >
-      <PageTitleBanner
-        title={`${claim.claimNumber} • ${claim.vehicleRegNo}`}
-        subtitle={`${claim.policyholderName} • ${claim.district}`}
-        onBack={() => navigation.goBack()}
-        badges={
-          <View style={{ flexDirection: 'row', gap: 5 }}>
-            <StatusBadge status={claim.status} />
-            {claim.suspiciousStatus === 'FLAGGED' && <StatusBadge status="FLAGGED" />}
-          </View>
-        }
-      />
+      {/* Status Banner if Suspicious */}
+      {claim.suspiciousStatus === 'FLAGGED' && (
+        <View style={styles.alertBanner}>
+          <Ionicons name="warning" size={18} color={COLORS.rose} />
+          <Text style={styles.alertText}>
+            Suspicious Claim Hold Active — Payout & approval blocked until Manager resolves.
+          </Text>
+        </View>
+      )}
 
-      {/* Exact Centered Icon-Only 7-Step Stepper matching Web OfficerClaimReviewPage */}
-      <View style={styles.stepperWrap}>
+      {/* Centered Icon-Only 7-Step Stepper matching Web OfficerClaimReviewPage */}
+      <View style={[styles.stepperWrap, SHADOW.card]}>
         <View style={styles.stepperRow}>
           {STEPS.map((s) => {
             const active = s.key === step;
             return (
               <TouchableOpacity
                 key={s.key}
+                activeOpacity={0.75}
                 onPress={() => setStep(s.key)}
                 style={[
                   styles.stepBtn,
@@ -195,7 +207,7 @@ export default function ClaimDetailScreen({ route, navigation }) {
             <InfoRow label="Assessor" value={claim.assignedAssessorName || 'Not assigned'} />
             <InfoRow label="District" value={claim.assignedAssessorDistrict || '—'} />
             {isStaff && assessors.length > 0 && !claim.assessorReport && (
-              <View style={{ marginTop: 10, gap: 6 }}>
+              <View style={{ marginTop: 12, gap: 6 }}>
                 <Text style={styles.subSection}>Assign / Reassign Field Assessor</Text>
                 {assessors.slice(0, 6).map((a) => (
                   <View key={a.id} style={styles.inlineActionRow}>
@@ -256,7 +268,7 @@ export default function ClaimDetailScreen({ route, navigation }) {
                     {est.totalAmount != null ? `${formatRs(est.totalAmount)} • ${est.estimatedDays || '—'} days` : 'Awaiting quote'}
                   </Text>
                   {isStaff && est.status === 'SUBMITTED' && (
-                    <View style={{ marginTop: 8 }}>
+                    <View style={{ marginTop: 10 }}>
                       <InputField
                         label="Recommended Payout (Rs.)"
                         value={recommendedAmount || String(est.totalAmount)}
@@ -319,7 +331,7 @@ export default function ClaimDetailScreen({ route, navigation }) {
                     'Estimate requests sent to selected garages!'
                   )
                 }
-                style={{ marginTop: 8 }}
+                style={{ marginTop: 10 }}
               />
             </Card>
           )}
@@ -336,7 +348,7 @@ export default function ClaimDetailScreen({ route, navigation }) {
             {claim.suspiciousReason && <InfoRow label="Flag Reason" value={claim.suspiciousReason} />}
 
             {isManagerOrAdmin && pendingApproval && (
-              <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+              <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
                 <Button
                   title="Approve"
                   variant="success"
@@ -386,7 +398,7 @@ export default function ClaimDetailScreen({ route, navigation }) {
 
           {isManagerOrAdmin && claim.suspiciousStatus === 'FLAGGED' && (
             <Card title="Resolve Suspicious Hold">
-              <View style={{ flexDirection: 'row', gap: 8 }}>
+              <View style={{ flexDirection: 'row', gap: 10 }}>
                 <Button
                   title="Clear Flag"
                   variant="success"
@@ -502,20 +514,36 @@ export default function ClaimDetailScreen({ route, navigation }) {
           )}
         </Card>
       )}
-    </ScrollView>
+    </ScreenLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: COLORS.bg },
-  content: { padding: 14, paddingBottom: 34 },
+  alertBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: COLORS.roseBg,
+    borderWidth: 1,
+    borderColor: COLORS.roseBorder,
+    borderRadius: RADIUS.md,
+    padding: 12,
+    marginBottom: 14,
+  },
+  alertText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.rose,
+    lineHeight: 17,
+  },
   stepperWrap: {
     backgroundColor: '#ffffff',
     borderRadius: RADIUS.md,
     borderWidth: 1,
     borderColor: COLORS.border,
-    padding: 12,
-    marginBottom: 12,
+    padding: 14,
+    marginBottom: 14,
     alignItems: 'center',
   },
   stepperRow: {
@@ -525,8 +553,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   stepBtn: {
-    width: 36,
-    height: 36,
+    width: 38,
+    height: 38,
     borderRadius: RADIUS.md,
     borderWidth: 1,
     borderColor: COLORS.border,
@@ -534,46 +562,46 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepTitle: { fontSize: 13, fontWeight: '800', color: COLORS.navy, marginTop: 9 },
-  stepDesc: { fontSize: 11, color: COLORS.textMuted, textAlign: 'center', marginTop: 2 },
-  docThumbWrap: { marginRight: 10, width: 94 },
-  docThumb: { width: 94, height: 78, borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.border },
-  docCat: { fontSize: 9, fontWeight: '700', color: COLORS.textMuted, marginTop: 3 },
+  stepTitle: { fontSize: 13, fontWeight: '800', color: COLORS.navy, marginTop: 10 },
+  stepDesc: { fontSize: 11, color: COLORS.textMuted, textAlign: 'center', marginTop: 3, lineHeight: 16 },
+  docThumbWrap: { marginRight: 10, width: 96 },
+  docThumb: { width: 96, height: 80, borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.border },
+  docCat: { fontSize: 9, fontWeight: '700', color: COLORS.textMuted, marginTop: 4 },
   subSection: { fontSize: 11, fontWeight: '800', color: COLORS.navy, textTransform: 'uppercase', marginBottom: 4 },
   inlineActionRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 8,
+    paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.surface,
   },
   boldText: { fontSize: 13, fontWeight: '800', color: COLORS.text },
-  smallMuted: { fontSize: 11, color: COLORS.textMuted, marginTop: 2 },
+  smallMuted: { fontSize: 11, color: COLORS.textMuted, marginTop: 3, lineHeight: 16 },
   quoteBox: {
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: RADIUS.md,
-    padding: 11,
-    marginBottom: 8,
+    padding: 13,
+    marginBottom: 10,
     backgroundColor: '#fafcff',
   },
   quoteTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  quoteAmt: { fontSize: 13, fontWeight: '800', color: COLORS.navy, marginTop: 5 },
+  quoteAmt: { fontSize: 13, fontWeight: '800', color: COLORS.navy, marginTop: 6 },
   garagePick: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    padding: 10,
+    padding: 12,
     borderRadius: RADIUS.md,
     borderWidth: 1,
     borderColor: COLORS.border,
-    marginBottom: 6,
+    marginBottom: 8,
   },
   auditRow: {
     flexDirection: 'row',
     gap: 10,
-    paddingVertical: 8,
+    paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.surface,
   },
@@ -584,5 +612,5 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
     marginTop: 5,
   },
-  auditVal: { fontSize: 11, fontWeight: '700', color: COLORS.navy, marginTop: 2 },
+  auditVal: { fontSize: 11, fontWeight: '700', color: COLORS.navy, marginTop: 3 },
 });

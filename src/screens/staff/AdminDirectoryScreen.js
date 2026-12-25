@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import { adminApi, garageApi, policyApi, reportApi } from '../../api';
 import { getErrorMessage } from '../../api/axiosInstance';
+import ScreenLayout from '../../components/ScreenLayout';
 import PageTitleBanner from '../../components/PageTitleBanner';
 import { Card, ChipSelector, InfoRow, LoadingView, StatusBadge } from '../../components/UI';
 import { COLORS, RADIUS } from '../../theme/tokens';
@@ -52,17 +53,19 @@ export default function AdminDirectoryScreen() {
   }, [load]);
 
   return (
-    <ScrollView
-      style={styles.root}
-      contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
+    <ScreenLayout
+      refreshing={refreshing}
+      onRefresh={() => {
+        setRefreshing(true);
+        load();
+      }}
     >
       <PageTitleBanner
         title="Management Directory"
         subtitle="Policies, Policyholders, Staff, Garages, Notification Logs & Analytics"
       />
 
-      <ChipSelector options={SECTIONS} value={section} onChange={setSection} />
+      <ChipSelector horizontal options={SECTIONS} value={section} onChange={setSection} />
 
       {loading ? (
         <LoadingView text={`Loading ${section.toLowerCase()}...`} />
@@ -140,23 +143,21 @@ export default function AdminDirectoryScreen() {
           )}
         </Card>
       )}
-    </ScrollView>
+    </ScreenLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: COLORS.bg },
-  content: { padding: 14, paddingBottom: 32 },
   rowBox: {
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: RADIUS.md,
-    padding: 11,
-    marginBottom: 8,
+    padding: 13,
+    marginBottom: 10,
     backgroundColor: '#fafcff',
   },
-  rowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  rowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
   bold: { fontSize: 13, fontWeight: '800', color: COLORS.text, flex: 1 },
-  muted: { fontSize: 11, color: COLORS.textMuted, marginTop: 2 },
-  empty: { textAlign: 'center', fontSize: 12, color: COLORS.textMuted, paddingVertical: 14 },
+  muted: { fontSize: 11, color: COLORS.textMuted, marginTop: 3, lineHeight: 16 },
+  empty: { textAlign: 'center', fontSize: 12, color: COLORS.textMuted, paddingVertical: 16 },
 });

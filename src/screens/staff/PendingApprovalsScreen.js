@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { approvalApi, suspiciousApi } from '../../api';
 import { getErrorMessage } from '../../api/axiosInstance';
+import ScreenLayout from '../../components/ScreenLayout';
 import PageTitleBanner from '../../components/PageTitleBanner';
 import { Button, Card, ChipSelector, EmptyState, LoadingView, StatusBadge } from '../../components/UI';
-import { COLORS, RADIUS } from '../../theme/tokens';
+import { COLORS } from '../../theme/tokens';
 import { formatDate, formatRs } from '../../utils/constants';
 
 export default function PendingApprovalsScreen({ navigation }) {
@@ -57,10 +58,12 @@ export default function PendingApprovalsScreen({ navigation }) {
   if (loading) return <LoadingView text="Loading approval queue..." />;
 
   return (
-    <ScrollView
-      style={styles.root}
-      contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
+    <ScreenLayout
+      refreshing={refreshing}
+      onRefresh={() => {
+        setRefreshing(true);
+        load();
+      }}
     >
       <PageTitleBanner
         title="Approvals & Fraud Watch"
@@ -68,6 +71,7 @@ export default function PendingApprovalsScreen({ navigation }) {
       />
 
       <ChipSelector
+        horizontal
         options={[
           { value: 'APPROVALS', label: `Pending Approvals (${approvals.length})` },
           { value: 'SUSPICIOUS', label: `Suspicious Holds (${flagged.length})` },
@@ -141,22 +145,20 @@ export default function PendingApprovalsScreen({ navigation }) {
               title="Open Investigation Workspace →"
               size="sm"
               variant="navy"
-              style={{ marginTop: 10 }}
+              style={{ marginTop: 12 }}
               onPress={() => navigation.navigate('ClaimDetail', { claimId: c.id })}
             />
           </Card>
         ))
       )}
-    </ScrollView>
+    </ScreenLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: COLORS.bg },
-  content: { padding: 14, paddingBottom: 30 },
-  rowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 },
+  rowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 },
   title: { fontSize: 13, fontWeight: '800', color: COLORS.text },
-  sub: { fontSize: 11, color: COLORS.textMuted, marginTop: 2 },
+  sub: { fontSize: 11, color: COLORS.textMuted, marginTop: 3 },
   amount: { fontSize: 14, fontWeight: '800', color: COLORS.navy, marginTop: 8 },
   btnRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
 });

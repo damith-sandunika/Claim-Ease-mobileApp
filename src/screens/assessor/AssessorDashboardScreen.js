@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { claimApi } from '../../api';
 import { getErrorMessage } from '../../api/axiosInstance';
+import ScreenLayout from '../../components/ScreenLayout';
 import PageTitleBanner from '../../components/PageTitleBanner';
 import { Card, ChipSelector, EmptyState, LoadingView, StatCard, StatusBadge } from '../../components/UI';
 import { COLORS, RADIUS } from '../../theme/tokens';
@@ -39,10 +40,12 @@ export default function AssessorDashboardScreen({ navigation }) {
   const visible = filter === 'PENDING' ? pending : filter === 'COMPLETED' ? completed : claims;
 
   return (
-    <ScrollView
-      style={styles.root}
-      contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
+    <ScreenLayout
+      refreshing={refreshing}
+      onRefresh={() => {
+        setRefreshing(true);
+        load();
+      }}
     >
       <PageTitleBanner
         title="Field Assessor Workspace"
@@ -65,6 +68,7 @@ export default function AssessorDashboardScreen({ navigation }) {
       </View>
 
       <ChipSelector
+        horizontal
         options={[
           { value: 'PENDING', label: `Pending (${pending.length})` },
           { value: 'COMPLETED', label: `Completed (${completed.length})` },
@@ -107,31 +111,29 @@ export default function AssessorDashboardScreen({ navigation }) {
           ))
         )}
       </Card>
-    </ScrollView>
+    </ScreenLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: COLORS.bg },
-  content: { padding: 14, paddingBottom: 30 },
-  kpiRow: { flexDirection: 'row', gap: 10, marginBottom: 12 },
+  kpiRow: { flexDirection: 'row', gap: 12, marginBottom: 14 },
   caseCard: {
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: RADIUS.md,
-    padding: 12,
-    marginBottom: 8,
+    padding: 13,
+    marginBottom: 10,
     backgroundColor: '#fafcff',
   },
-  rowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 },
+  rowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 },
   caseTitle: { fontSize: 13, fontWeight: '800', color: COLORS.text },
-  caseSub: { fontSize: 11, fontWeight: '600', color: COLORS.textSecondary, marginTop: 2 },
+  caseSub: { fontSize: 11, fontWeight: '600', color: COLORS.textSecondary, marginTop: 3 },
   caseAddr: { fontSize: 11, color: COLORS.textMuted, marginTop: 2 },
   rowFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 8,
-    paddingTop: 7,
+    marginTop: 10,
+    paddingTop: 8,
     borderTopWidth: 1,
     borderTopColor: COLORS.surface,
   },

@@ -13,7 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { claimApi } from '../../api';
 import { getErrorMessage } from '../../api/axiosInstance';
 import { resolveFileUrl } from '../../config/env';
-import PageTitleBanner from '../../components/PageTitleBanner';
+import ScreenLayout from '../../components/ScreenLayout';
 import PhotoPickerField from '../../components/PhotoPickerField';
 import { Button, Card, ChipSelector, InfoRow, InputField, LoadingView, StatusBadge } from '../../components/UI';
 import { COLORS, RADIUS } from '../../theme/tokens';
@@ -119,21 +119,30 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
     }
   };
 
-  if (loading || !claim) return <LoadingView text="Loading case details..." />;
+  if (loading || !claim) {
+    return (
+      <ScreenLayout headerTitle="Site Inspection" onBack={() => navigation.goBack()} scroll={false}>
+        <LoadingView text="Loading case details..." />
+      </ScreenLayout>
+    );
+  }
 
   const alreadySubmitted = Boolean(claim.assessorReport);
 
   return (
-    <ScrollView style={styles.root} contentContainerStyle={styles.content}>
-      <PageTitleBanner
-        title={`${claim.claimNumber} • Inspection`}
-        subtitle={`${claim.vehicleRegNo} • ${claim.district}`}
-        badges={<StatusBadge status={claim.status} />}
-        onBack={() => navigation.goBack()}
-        actions={
+    <ScreenLayout
+      headerTitle={`${claim.claimNumber} • Inspection`}
+      headerSubtitle={`${claim.vehicleRegNo} • ${claim.district}`}
+      onBack={() => navigation.goBack()}
+      headerRight={<StatusBadge status={claim.status} />}
+      keyboardAvoiding
+    >
+      <Card
+        title="Accident & Policy Summary"
+        right={
           claim.gpsLat && claim.gpsLng ? (
             <Button
-              title="Open GPS in Maps"
+              title="Maps"
               size="sm"
               variant="secondary"
               icon={<Ionicons name="navigate-outline" size={14} color={COLORS.primary} />}
@@ -143,9 +152,7 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
             />
           ) : null
         }
-      />
-
-      <Card title="Accident & Policy Summary">
+      >
         <InfoRow label="Policyholder" value={claim.policyholderName} />
         <InfoRow label="Phone" value={claim.policyholderPhone} />
         <InfoRow label="Vehicle" value={`${claim.vehicleRegNo} (${claim.vehicleMake || ''} ${claim.vehicleModel || ''})`} />
@@ -300,22 +307,20 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
           </Card>
         </>
       )}
-    </ScrollView>
+    </ScreenLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: COLORS.bg },
-  content: { padding: 14, paddingBottom: 34 },
-  docThumbWrap: { marginRight: 10, width: 92 },
-  docThumb: { width: 92, height: 76, borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.border },
-  docCat: { fontSize: 9, fontWeight: '700', color: COLORS.textMuted, marginTop: 3 },
+  docThumbWrap: { marginRight: 10, width: 96 },
+  docThumb: { width: 96, height: 80, borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.border },
+  docCat: { fontSize: 9, fontWeight: '700', color: COLORS.textMuted, marginTop: 4 },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 6,
-    marginBottom: 6,
+    paddingVertical: 8,
+    marginBottom: 4,
   },
   switchLabel: { fontSize: 13, fontWeight: '700', color: COLORS.textSecondary },
 });

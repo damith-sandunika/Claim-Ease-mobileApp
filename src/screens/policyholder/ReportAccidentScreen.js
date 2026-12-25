@@ -1,25 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import {
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
 import { claimApi, policyApi } from '../../api';
 import { getErrorMessage } from '../../api/axiosInstance';
+import ScreenLayout from '../../components/ScreenLayout';
 import PageTitleBanner from '../../components/PageTitleBanner';
 import PhotoPickerField from '../../components/PhotoPickerField';
-import { Button, Card, ChipSelector, InputField, LoadingView } from '../../components/UI';
+import { Button, Card, InputField, LoadingView, SelectPicker } from '../../components/UI';
 import { COLORS, RADIUS } from '../../theme/tokens';
 import { SRI_LANKA_DISTRICTS } from '../../utils/constants';
 
-export default function ReportAccidentScreen({ navigation }) {
+export default function ReportAccidentScreen({ navigation, route }) {
+  const isStack = route?.name === 'ReportAccident';
   const [policies, setPolicies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [policyId, setPolicyId] = useState('');
@@ -67,7 +60,7 @@ export default function ReportAccidentScreen({ navigation }) {
         );
         if (matchedDist) setDistrict(matchedDist);
       }
-    } catch (err) {
+    } catch {
       Alert.alert('GPS Error', 'Could not fetch GPS coordinates. You can enter the address manually.');
     } finally {
       setLocating(false);
@@ -103,18 +96,22 @@ export default function ReportAccidentScreen({ navigation }) {
 
       if (photos.length > 0 && created?.id) {
         for (const asset of photos) {
-          try {
-            await claimApi.uploadDocument(created.id, asset, 'ACCIDENT_PHOTO');
-          } catch {
-            // Continue uploading remaining photos
-          }
+          await claimApi.uploadDocument(created.id, asset, 'ACCIDENT_PHOTO').catch(() => {});
         }
       }
 
       Alert.alert(
         'Claim Submitted!',
         `Claim ${created.claimNumber} has been filed successfully. A field assessor will be dispatched shortly.`,
-        [{ text: 'View Claim', onPress: () => navigation.replace('ClaimDetail', { claimId: created.id }) }]
+        [
+          {
+            text: 'View Claim',
+            onPress: () =>
+              isStack
+                ? navigation.replace('ClaimDetail', { claimId: created.id })
+                : navigation.navigate('ClaimDetail', { claimId: created.id }),
+          },
+        ]
       );
     } catch (err) {
       Alert.alert('Submission Failed', getErrorMessage(err));
@@ -123,122 +120,135 @@ export default function ReportAccidentScreen({ navigation }) {
     }
   };
 
-  if (loading) return <LoadingView text="Loading your active policies..." />;
+  if (loading) {
+    return (
+      <ScreenLayout
+        headerTitle={isStack ? 'Report Vehicle Accident' : null}
+        headerSubtitle={isStack ? 'Quick emergency claim filing' : null}
+        onBack={isStack ? () => navigation.goBack() : null}
+        scroll={false}
+      >
+        <LoadingView text="Loading your active policies..." />
+      </ScreenLayout>
+    );
+  }
 
   return (
-    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <ScreenLayout
+      headerTitle={isStack ? 'Report Vehicle Accident' : null}
+      headerSubtitle={isStack ? 'Quick emergency claim filing with GPS & photos' : null}
+      onBack={isStack ? () => navigation.goBack() : null}
+      keyboardAvoiding
+    >
+      {!isStack && (
         <PageTitleBanner
           title="Report Vehicle Accident"
           subtitle="Quick emergency filing — field assessor will collect full inspection details on site"
-          onBack={() => navigation.goBack()}
+        />
+      )}
+
+      <Card title="1. Select Insured Vehicle">
+        {policies.length === 0 ? (
+          <Text style={styles.noPolicy}>
+            No ACTIVE policy found on your account. Please contact ClaimEase support.
+          </Text>
+        ) : (
+          <View style={{ gap: 10 }}>
+            {policies.map((p) => {
+              const selected = String(p.id) === policyId;
+              return (
+                <TouchableOpacity
+                  key={p.id}
+                  onPress={() => setPolicyId(String(p.id))}
+                  style={[
+                    styles.policyOption,
+                    selected && { borderColor: COLORS.navy, backgroundColor: COLORS.primarySoft },
+                  ]}
+                >
+                  <Ionicons
+                    name={selected ? 'radio-button-on' : 'radio-button-off'}
+                    size={20}
+                    color={selected ? COLORS.navy : COLORS.textMuted}
+                  />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.policyTitle}>{p.vehicleRegNo} • {p.policyNumber}</Text>
+                    <Text style={styles.policySub}>{p.vehicleMake} {p.vehicleModel} ({p.coverType})</Text>
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        )}
+      </Card>
+
+      <Card title="2. Accident Location & GPS">
+        <Button
+          title={locating ? 'Getting GPS...' : gpsLat ? `GPS Pinned (${gpsLat}, ${gpsLng})` : 'Use My Current GPS Location'}
+          variant={gpsLat ? 'success' : 'primary'}
+          loading={locating}
+          onPress={captureGps}
+          icon={<Ionicons name="location-outline" size={16} color="#ffffff" />}
+          style={{ marginBottom: 14 }}
         />
 
-        <Card title="1. Select Insured Vehicle">
-          {policies.length === 0 ? (
-            <Text style={styles.noPolicy}>
-              No ACTIVE policy found on your account. Please contact ClaimEase support.
-            </Text>
-          ) : (
-            <View style={{ gap: 8 }}>
-              {policies.map((p) => {
-                const selected = String(p.id) === policyId;
-                return (
-                  <TouchableOpacity
-                    key={p.id}
-                    onPress={() => setPolicyId(String(p.id))}
-                    style={[
-                      styles.policyOption,
-                      selected && { borderColor: COLORS.navy, backgroundColor: COLORS.primarySoft },
-                    ]}
-                  >
-                    <Ionicons
-                      name={selected ? 'radio-button-on' : 'radio-button-off'}
-                      size={18}
-                      color={selected ? COLORS.navy : COLORS.textMuted}
-                    />
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.policyTitle}>{p.vehicleRegNo} • {p.policyNumber}</Text>
-                      <Text style={styles.policySub}>{p.vehicleMake} {p.vehicleModel} ({p.coverType})</Text>
-                    </View>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          )}
-        </Card>
+        <InputField
+          label="Accident Location / Landmark"
+          value={locationAddress}
+          onChangeText={setLocationAddress}
+          placeholder="e.g., Galle Road near Bambalapitiya Junction"
+        />
 
-        <Card title="2. Accident Location & GPS">
-          <Button
-            title={locating ? 'Getting GPS...' : gpsLat ? `GPS Pinned (${gpsLat}, ${gpsLng})` : 'Use My Current GPS Location'}
-            variant={gpsLat ? 'success' : 'primary'}
-            loading={locating}
-            onPress={captureGps}
-            icon={<Ionicons name="location-outline" size={16} color="#ffffff" />}
-            style={{ marginBottom: 12 }}
-          />
+        <SelectPicker
+          label="Sri Lankan District"
+          value={district}
+          options={SRI_LANKA_DISTRICTS}
+          onChange={setDistrict}
+          helper="Used to auto-dispatch the nearest available field assessor"
+        />
+      </Card>
 
-          <InputField
-            label="Accident Location / Landmark"
-            value={locationAddress}
-            onChangeText={setLocationAddress}
-            placeholder="e.g., Galle Road near Bambalapitiya Junction"
-          />
+      <Card title="3. Incident Summary & Photos">
+        <InputField
+          label="What Happened?"
+          value={description}
+          onChangeText={setDescription}
+          placeholder="Briefly describe the accident and visible vehicle damage..."
+          multiline
+          numberOfLines={3}
+        />
 
-          <ChipSelector
-            label="District"
-            options={SRI_LANKA_DISTRICTS.slice(0, 12)}
-            value={district}
-            onChange={setDistrict}
-            helper="Select the nearest Sri Lankan district for rapid assessor dispatch"
-          />
-        </Card>
+        <PhotoPickerField
+          photos={photos}
+          onChange={setPhotos}
+          label="Accident Scene Photos (JPG, PNG, WEBP • max 10 MB)"
+        />
 
-        <Card title="3. Incident Summary & Photos">
-          <InputField
-            label="What Happened?"
-            value={description}
-            onChangeText={setDescription}
-            placeholder="Briefly describe the accident and visible vehicle damage..."
-            multiline
-            numberOfLines={3}
-          />
-
-          <PhotoPickerField
-            photos={photos}
-            onChange={setPhotos}
-            label="Accident Scene Photos (JPG, PNG, WEBP • max 10 MB)"
-          />
-
-          <Button
-            title="Submit Accident Claim"
-            variant="navy"
-            size="lg"
-            loading={submitting}
-            disabled={policies.length === 0}
-            onPress={handleSubmit}
-            icon={<Ionicons name="send-outline" size={16} color="#ffffff" />}
-          />
-        </Card>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        <Button
+          title="Submit Accident Claim"
+          variant="navy"
+          size="lg"
+          loading={submitting}
+          disabled={policies.length === 0}
+          onPress={handleSubmit}
+          icon={<Ionicons name="send-outline" size={16} color="#ffffff" />}
+        />
+      </Card>
+    </ScreenLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: COLORS.bg },
-  content: { padding: 14, paddingBottom: 34 },
   noPolicy: { fontSize: 12, color: COLORS.rose, fontWeight: '700' },
   policyOption: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    padding: 11,
+    gap: 12,
+    padding: 13,
     borderRadius: RADIUS.md,
     borderWidth: 1,
     borderColor: COLORS.border,
     backgroundColor: '#ffffff',
   },
   policyTitle: { fontSize: 13, fontWeight: '800', color: COLORS.text },
-  policySub: { fontSize: 11, color: COLORS.textMuted, marginTop: 1 },
+  policySub: { fontSize: 11, color: COLORS.textMuted, marginTop: 2 },
 });

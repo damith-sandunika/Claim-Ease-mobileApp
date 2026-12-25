@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { approvalApi, claimApi, garageApi, policyApi, suspiciousApi } from '../../api';
 import { getErrorMessage } from '../../api/axiosInstance';
 import { useAuth } from '../../context/AuthContext';
+import ScreenLayout from '../../components/ScreenLayout';
 import PageTitleBanner from '../../components/PageTitleBanner';
 import { Button, Card, LoadingView, StatCard, StatusBadge } from '../../components/UI';
 import { COLORS, RADIUS } from '../../theme/tokens';
@@ -59,10 +60,12 @@ export default function SystemDashboardScreen({ navigation }) {
     .reduce((sum, c) => sum + (Number(c.approvedAmount) || 0), 0);
 
   return (
-    <ScrollView
-      style={styles.root}
-      contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
+    <ScreenLayout
+      refreshing={refreshing}
+      onRefresh={() => {
+        setRefreshing(true);
+        load();
+      }}
     >
       <PageTitleBanner
         title="System Dashboard"
@@ -165,34 +168,32 @@ export default function SystemDashboardScreen({ navigation }) {
           </View>
         </Card>
       )}
-    </ScrollView>
+    </ScreenLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: COLORS.bg },
-  content: { padding: 14, paddingBottom: 30 },
-  grid: { flexDirection: 'row', gap: 10, marginBottom: 10 },
+  grid: { flexDirection: 'row', gap: 12, marginBottom: 12 },
   rowCard: {
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: RADIUS.md,
-    padding: 11,
-    marginBottom: 8,
+    padding: 13,
+    marginBottom: 10,
     backgroundColor: '#fafcff',
   },
-  rowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 },
+  rowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 },
   rowTitle: { fontSize: 13, fontWeight: '800', color: COLORS.text },
-  rowSub: { fontSize: 11, color: COLORS.textMuted, marginTop: 2 },
+  rowSub: { fontSize: 11, color: COLORS.textMuted, marginTop: 3 },
   rowFoot: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 7,
-    paddingTop: 6,
+    marginTop: 10,
+    paddingTop: 8,
     borderTopWidth: 1,
     borderTopColor: COLORS.surface,
   },
   metaText: { fontSize: 11, color: COLORS.textMuted },
-  empty: { textAlign: 'center', fontSize: 12, color: COLORS.textMuted, paddingVertical: 14 },
+  empty: { textAlign: 'center', fontSize: 12, color: COLORS.textMuted, paddingVertical: 16 },
   quickRow: { flexDirection: 'row', gap: 10 },
 });

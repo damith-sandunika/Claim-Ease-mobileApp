@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { View } from 'react-native';
 
@@ -33,14 +34,21 @@ const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
 function RoleTabs({ navigation }) {
+  const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const [unread, setUnread] = useState(0);
 
   useEffect(() => {
-    notificationApi.unreadCount().then((c) => setUnread(c || 0)).catch(() => {});
-  }, []);
+    const fetchUnread = () => {
+      notificationApi.unreadCount().then((c) => setUnread(c || 0)).catch(() => {});
+    };
+    fetchUnread();
+    const unsub = navigation.addListener('focus', fetchUnread);
+    return unsub;
+  }, [navigation]);
 
   const role = user?.role;
+  const bottomInset = Math.max(insets.bottom, 8);
 
   return (
     <View style={{ flex: 1, backgroundColor: COLORS.bg }}>
@@ -58,25 +66,27 @@ function RoleTabs({ navigation }) {
           tabBarInactiveTintColor: COLORS.textMuted,
           tabBarStyle: {
             backgroundColor: '#ffffff',
+            borderTopWidth: 1,
             borderTopColor: COLORS.border,
-            height: 60,
-            paddingBottom: 6,
-            paddingTop: 6,
+            height: 58 + bottomInset,
+            paddingBottom: bottomInset,
+            paddingTop: 7,
           },
           tabBarLabelStyle: {
             fontSize: 10,
             fontWeight: '700',
+            marginTop: 2,
           },
-          tabBarIcon: ({ color, size }) => {
+          tabBarIcon: ({ color, size, focused }) => {
             const icons = {
-              HomeTab: 'grid-outline',
-              ReportTab: 'add-circle-outline',
-              CasesTab: 'clipboard-outline',
-              GarageTab: 'build-outline',
-              ClaimsTab: 'document-text-outline',
-              ApprovalsTab: 'checkmark-done-outline',
-              ManageTab: 'layers-outline',
-              ProfileTab: 'person-circle-outline',
+              HomeTab: focused ? 'grid' : 'grid-outline',
+              ReportTab: focused ? 'add-circle' : 'add-circle-outline',
+              CasesTab: focused ? 'clipboard' : 'clipboard-outline',
+              GarageTab: focused ? 'build' : 'build-outline',
+              ClaimsTab: focused ? 'document-text' : 'document-text-outline',
+              ApprovalsTab: focused ? 'checkmark-done-circle' : 'checkmark-done-circle-outline',
+              ManageTab: focused ? 'layers' : 'layers-outline',
+              ProfileTab: focused ? 'person-circle' : 'person-circle-outline',
             };
             return <Ionicons name={icons[route.name] || 'ellipse-outline'} size={size} color={color} />;
           },
@@ -126,7 +136,7 @@ export default function RootNavigator() {
 
   return (
     <NavigationContainer>
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
         {!user ? (
           <>
             <Stack.Screen name="Login" component={LoginScreen} />
