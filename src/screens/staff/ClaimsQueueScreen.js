@@ -28,11 +28,13 @@ const FILTER_OPTIONS = [
   { value: 'PAID', label: 'Paid' },
 ];
 
-export default function ClaimsQueueScreen({ navigation }) {
+export default function ClaimsQueueScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
+  const initialFilter = route?.params?.initialFilter || 'ALL';
+  const pageTitle = route?.params?.title || 'All Claims Queue';
   const [claims, setClaims] = useState([]);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [statusFilter, setStatusFilter] = useState(initialFilter);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -88,7 +90,7 @@ export default function ClaimsQueueScreen({ navigation }) {
         ListHeaderComponent={
           <View>
             <PageTitleBanner
-              title="All Claims Queue"
+              title={pageTitle}
               subtitle={`${filtered.length} of ${claims.length} claim(s)`}
             />
             <View style={styles.searchBox}>
