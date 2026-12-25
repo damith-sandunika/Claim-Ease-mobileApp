@@ -134,8 +134,10 @@ const styles = StyleSheet.create({
   stackHeader: {
     backgroundColor: COLORS.navy,
     paddingHorizontal: 16,
-    paddingBottom: 14,
-    borderBottomWidth: 2,
+    paddingBottom: 15,
+    borderBottomLeftRadius: 16,
+    borderBottomRightRadius: 16,
+    borderBottomWidth: 3,
     borderBottomColor: COLORS.maroon,
   },
   stackRow: {
