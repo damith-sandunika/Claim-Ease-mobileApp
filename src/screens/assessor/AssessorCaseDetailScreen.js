@@ -225,57 +225,80 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
       headerRight={<StatusBadge status={claim.status} />}
       keyboardAvoiding
     >
-      {/* Compact Collapsible Case Summary Card */}
+      {/* Executive Case Summary Card */}
       <View style={[styles.summaryBox, SHADOW.card]}>
-        <View style={styles.summaryTop}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.summaryHolder}>{claim.policyholderName}</Text>
-            <Text style={styles.summaryLoc} numberOfLines={2}>
-              {claim.locationAddress || claim.district} ({claim.district})
-            </Text>
+        <View style={styles.summaryHead}>
+          <View style={styles.vehPill}>
+            <Ionicons name="car-sport" size={14} color={COLORS.navy} />
+            <Text style={styles.vehPillText}>{claim.vehicleRegNo}</Text>
           </View>
-          <View style={styles.quickBtns}>
+          <Text style={styles.claimPillText}>{claim.claimNumber}</Text>
+          <TouchableOpacity
+            activeOpacity={0.75}
+            onPress={() => setShowSummary((v) => !v)}
+            style={styles.expandChip}
+          >
+            <Text style={styles.expandChipText}>{showSummary ? 'Hide' : 'Details'}</Text>
+            <Ionicons
+              name={showSummary ? 'chevron-up' : 'chevron-down'}
+              size={14}
+              color={COLORS.navy}
+            />
+          </TouchableOpacity>
+        </View>
+
+        <Text style={styles.summaryHolder}>{claim.policyholderName}</Text>
+
+        <View style={styles.summaryMetaRow}>
+          <Ionicons name="location-sharp" size={14} color={COLORS.primary} style={{ marginTop: 1 }} />
+          <Text style={styles.summaryMetaText} numberOfLines={2}>
+            {claim.locationAddress || claim.district} ({claim.district})
+          </Text>
+        </View>
+
+        <View style={styles.summaryMetaRow}>
+          <Ionicons name="time-outline" size={14} color={COLORS.textMuted} style={{ marginTop: 1 }} />
+          <Text style={styles.summaryDateText}>
+            {formatDateTime(claim.accidentDateTime || claim.createdAt)}
+          </Text>
+        </View>
+
+        {(claim.policyholderPhone || (claim.gpsLat && claim.gpsLng)) && (
+          <View style={styles.summaryActions}>
             {claim.policyholderPhone ? (
               <TouchableOpacity
+                activeOpacity={0.8}
                 onPress={() => Linking.openURL(`tel:${claim.policyholderPhone}`)}
-                style={styles.iconAction}
+                style={styles.callPill}
               >
-                <Ionicons name="call" size={16} color={COLORS.emerald} />
+                <Ionicons name="call" size={15} color={COLORS.emerald} />
+                <Text style={styles.callPillText}>Call Customer</Text>
               </TouchableOpacity>
             ) : null}
             {claim.gpsLat && claim.gpsLng ? (
               <TouchableOpacity
+                activeOpacity={0.8}
                 onPress={() =>
                   Linking.openURL(
                     `https://www.google.com/maps/search/?api=1&query=${claim.gpsLat},${claim.gpsLng}`
                   )
                 }
-                style={styles.iconAction}
+                style={styles.mapPill}
               >
-                <Ionicons name="navigate" size={16} color={COLORS.primary} />
+                <Ionicons name="navigate" size={15} color={COLORS.primary} />
+                <Text style={styles.mapPillText}>Open Maps</Text>
               </TouchableOpacity>
             ) : null}
-            <TouchableOpacity
-              onPress={() => setShowSummary((v) => !v)}
-              style={styles.iconAction}
-            >
-              <Ionicons
-                name={showSummary ? 'chevron-up' : 'chevron-down'}
-                size={16}
-                color={COLORS.navy}
-              />
-            </TouchableOpacity>
           </View>
-        </View>
+        )}
 
         {showSummary && (
           <View style={styles.summaryExtra}>
             <InfoRow
-              label="Vehicle"
-              value={`${claim.vehicleRegNo} (${claim.vehicleMake || ''} ${claim.vehicleModel || ''})`}
+              label="Vehicle Model"
+              value={`${claim.vehicleMake || ''} ${claim.vehicleModel || ''}`.trim() || '—'}
             />
-            <InfoRow label="Phone" value={claim.policyholderPhone} />
-            <InfoRow label="Accident Time" value={formatDateTime(claim.accidentDateTime)} />
+            <InfoRow label="Customer Phone" value={claim.policyholderPhone} />
             <InfoRow label="Incident Note" value={claim.description} />
             {claim.documents?.length > 0 && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }}>
@@ -586,29 +609,120 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
 const styles = StyleSheet.create({
   summaryBox: {
     backgroundColor: '#ffffff',
-    borderRadius: RADIUS.md,
+    borderRadius: RADIUS.lg,
     borderWidth: 1,
     borderColor: COLORS.border,
-    padding: 13,
+    borderLeftWidth: 4,
+    borderLeftColor: COLORS.navy,
+    padding: 14,
     marginBottom: 14,
   },
-  summaryTop: {
+  summaryHead: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
+    marginBottom: 10,
   },
-  summaryHolder: { fontSize: 14, fontWeight: '800', color: COLORS.text },
-  summaryLoc: { fontSize: 11, color: COLORS.textMuted, marginTop: 2, lineHeight: 16 },
-  quickBtns: { flexDirection: 'row', gap: 6 },
-  iconAction: {
-    width: 34,
-    height: 34,
-    borderRadius: RADIUS.md,
-    backgroundColor: COLORS.bg,
+  vehPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: COLORS.primarySoft,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: COLORS.primaryBorder,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: RADIUS.sm,
+  },
+  vehPillText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: COLORS.navy,
+  },
+  claimPillText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: COLORS.primary,
+    flex: 1,
+  },
+  expandChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: COLORS.surface,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: RADIUS.full,
+  },
+  expandChipText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.navy,
+  },
+  summaryHolder: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: COLORS.text,
+    marginBottom: 6,
+  },
+  summaryMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 6,
+    marginBottom: 4,
+  },
+  summaryMetaText: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
+    flex: 1,
+    lineHeight: 17,
+  },
+  summaryDateText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: COLORS.textMuted,
+  },
+  summaryActions: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 12,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.surface,
+  },
+  callPill: {
+    flex: 1,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 9,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.emeraldBg,
+    borderWidth: 1,
+    borderColor: COLORS.emeraldBorder,
+  },
+  callPillText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: COLORS.emerald,
+  },
+  mapPill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 9,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.primarySoft,
+    borderWidth: 1,
+    borderColor: COLORS.primaryBorder,
+  },
+  mapPillText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: COLORS.primary,
   },
   summaryExtra: {
     marginTop: 12,
