@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Switch,
   Text,
+  TouchableOpacity,
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -15,20 +16,99 @@ import { getErrorMessage } from '../../api/axiosInstance';
 import { resolveFileUrl } from '../../config/env';
 import ScreenLayout from '../../components/ScreenLayout';
 import PhotoPickerField from '../../components/PhotoPickerField';
-import { Button, Card, ChipSelector, InfoRow, InputField, LoadingView, StatusBadge } from '../../components/UI';
-import { COLORS, RADIUS } from '../../theme/tokens';
 import {
-  ASSESSMENT_RECOMMENDATIONS,
-  DAMAGE_SEVERITIES,
-  formatDateTime,
-  formatRs,
-} from '../../utils/constants';
+  Button,
+  Card,
+  InfoRow,
+  InputField,
+  LoadingView,
+  SelectPicker,
+  StatusBadge,
+} from '../../components/UI';
+import { COLORS, RADIUS, SHADOW } from '../../theme/tokens';
+import { formatDateTime, formatRs } from '../../utils/constants';
+
+const ACCIDENT_TYPE_OPTIONS = [
+  { value: 'COLLISION', label: '1. Head-On / Front Collision' },
+  { value: 'REAR_END', label: '2. Rear-End Collision' },
+  { value: 'SIDE_IMPACT', label: '3. Side Impact / T-Bone' },
+  { value: 'ROLLOVER', label: '4. Vehicle Rollover / Skid' },
+  { value: 'FLOOD', label: '5. Flood / Natural Disaster' },
+  { value: 'THEFT', label: '6. Theft / Vandalism' },
+  { value: 'OTHER', label: '7. Other Incident' },
+];
+
+const WEATHER_OPTIONS = [
+  { value: 'CLEAR', label: '1. Clear & Dry Road' },
+  { value: 'RAINY', label: '2. Rainy / Wet Road' },
+  { value: 'SLIPPERY', label: '3. Slippery / Muddy Surface' },
+  { value: 'NIGHT_LOW_VISIBILITY', label: '4. Night / Low Visibility' },
+];
+
+const LICENSE_STATUS_OPTIONS = [
+  { value: 'VALID', label: '1. Valid Driving License' },
+  { value: 'EXPIRED', label: '2. Expired License' },
+  { value: 'NOT_PRODUCED', label: '3. Not Produced at Site' },
+  { value: 'SUSPENDED', label: '4. Suspended / Invalid' },
+];
+
+const SEVERITY_OPTIONS = [
+  { value: 'MINOR', label: '1. Minor — Cosmetic / Light Scratches' },
+  { value: 'MODERATE', label: '2. Moderate — Panel / Parts Replacement' },
+  { value: 'SEVERE', label: '3. Severe — Structural / Major Damage' },
+  { value: 'TOTAL_LOSS', label: '4. Total Loss — Beyond Economical Repair' },
+];
+
+const RECOMMENDATION_OPTIONS = [
+  { value: 'PROCEED_WITH_REPAIR', label: '1. Proceed with Approved Garage Repair' },
+  { value: 'TOTAL_LOSS', label: '2. Recommend Total Loss Settlement' },
+  { value: 'FURTHER_INVESTIGATION', label: '3. Flag for Further Investigation' },
+  { value: 'REJECT', label: '4. Recommend Claim Rejection' },
+];
+
+const FORM_STEPS = [
+  { num: 1, title: 'Vehicle & Site', sub: 'Accident type, road & odometer' },
+  { num: 2, title: 'Driver & Docs', sub: 'Driver license & CR verification' },
+  { num: 3, title: 'Police & 3rd Party', sub: 'Police CIB, injuries & 3rd party' },
+  { num: 4, title: 'Damage & Cost', sub: 'Severity, Rs. estimate & photos' },
+];
+
+function ToggleCard({ number, title, subtitle, value, onValueChange, danger = false }) {
+  return (
+    <View style={[styles.toggleCard, value && danger && styles.toggleCardDanger]}>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.toggleTitle}>
+          {number}. {title}
+        </Text>
+        {subtitle ? <Text style={styles.toggleSub}>{subtitle}</Text> : null}
+      </View>
+      <View style={styles.toggleRight}>
+        <Text
+          style={[
+            styles.toggleState,
+            { color: value ? (danger ? COLORS.rose : COLORS.emerald) : COLORS.textMuted },
+          ]}
+        >
+          {value ? 'YES' : 'NO'}
+        </Text>
+        <Switch
+          value={value}
+          onValueChange={onValueChange}
+          trackColor={{ false: '#cbd5e1', true: danger ? '#fda4af' : '#86efac' }}
+          thumbColor={value ? (danger ? COLORS.rose : COLORS.emerald) : '#f8fafc'}
+        />
+      </View>
+    </View>
+  );
+}
 
 export default function AssessorCaseDetailScreen({ route, navigation }) {
   const { claimId } = route.params;
   const [claim, setClaim] = useState(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [activeStep, setActiveStep] = useState(1);
+  const [showSummary, setShowSummary] = useState(false);
   const [photos, setPhotos] = useState([]);
 
   const [form, setForm] = useState({
@@ -74,10 +154,17 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
   }, [load]);
 
   const handleSubmit = async () => {
-    if (!form.damageDescription.trim() || !form.estimatedRepairCost) {
-      Alert.alert('Required Fields', 'Please enter Damage Description and Estimated Repair Cost (Rs.).');
+    if (!form.estimatedRepairCost || Number(form.estimatedRepairCost) <= 0) {
+      Alert.alert('Required Field', 'Please enter a valid Estimated Repair Cost (Rs.) in Step 4.');
+      setActiveStep(4);
       return;
     }
+    if (!form.damageDescription.trim()) {
+      Alert.alert('Required Field', 'Please enter your Damage Inspection Findings in Step 4.');
+      setActiveStep(4);
+      return;
+    }
+
     setSubmitting(true);
     try {
       if (photos.length > 0) {
@@ -110,10 +197,10 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
         damagedParts: form.damagedParts.trim() || null,
         notes: form.notes.trim() || null,
       });
-      Alert.alert('Assessment Submitted', 'Field inspection report submitted to Claims Officer.');
+      Alert.alert('Assessment Submitted', 'Field inspection report has been sent to the Claims Officer.');
       load();
     } catch (err) {
-      Alert.alert('Error', getErrorMessage(err));
+      Alert.alert('Submission Failed', getErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -128,6 +215,7 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
   }
 
   const alreadySubmitted = Boolean(claim.assessorReport);
+  const currentStepMeta = FORM_STEPS.find((s) => s.num === activeStep) || FORM_STEPS[0];
 
   return (
     <ScreenLayout
@@ -137,174 +225,354 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
       headerRight={<StatusBadge status={claim.status} />}
       keyboardAvoiding
     >
-      <Card
-        title="Accident & Policy Summary"
-        right={
-          claim.gpsLat && claim.gpsLng ? (
-            <Button
-              title="Maps"
-              size="sm"
-              variant="secondary"
-              icon={<Ionicons name="navigate-outline" size={14} color={COLORS.primary} />}
-              onPress={() =>
-                Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${claim.gpsLat},${claim.gpsLng}`)
-              }
-            />
-          ) : null
-        }
-      >
-        <InfoRow label="Policyholder" value={claim.policyholderName} />
-        <InfoRow label="Phone" value={claim.policyholderPhone} />
-        <InfoRow label="Vehicle" value={`${claim.vehicleRegNo} (${claim.vehicleMake || ''} ${claim.vehicleModel || ''})`} />
-        <InfoRow label="Location" value={claim.locationAddress} />
-        <InfoRow label="Accident Time" value={formatDateTime(claim.accidentDateTime)} />
-        <InfoRow label="Incident Note" value={claim.description} />
-      </Card>
+      {/* Compact Collapsible Case Summary Card */}
+      <View style={[styles.summaryBox, SHADOW.card]}>
+        <View style={styles.summaryTop}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.summaryHolder}>{claim.policyholderName}</Text>
+            <Text style={styles.summaryLoc} numberOfLines={2}>
+              {claim.locationAddress || claim.district} ({claim.district})
+            </Text>
+          </View>
+          <View style={styles.quickBtns}>
+            {claim.policyholderPhone ? (
+              <TouchableOpacity
+                onPress={() => Linking.openURL(`tel:${claim.policyholderPhone}`)}
+                style={styles.iconAction}
+              >
+                <Ionicons name="call" size={16} color={COLORS.emerald} />
+              </TouchableOpacity>
+            ) : null}
+            {claim.gpsLat && claim.gpsLng ? (
+              <TouchableOpacity
+                onPress={() =>
+                  Linking.openURL(
+                    `https://www.google.com/maps/search/?api=1&query=${claim.gpsLat},${claim.gpsLng}`
+                  )
+                }
+                style={styles.iconAction}
+              >
+                <Ionicons name="navigate" size={16} color={COLORS.primary} />
+              </TouchableOpacity>
+            ) : null}
+            <TouchableOpacity
+              onPress={() => setShowSummary((v) => !v)}
+              style={styles.iconAction}
+            >
+              <Ionicons
+                name={showSummary ? 'chevron-up' : 'chevron-down'}
+                size={16}
+                color={COLORS.navy}
+              />
+            </TouchableOpacity>
+          </View>
+        </View>
 
-      {claim.documents?.length > 0 && (
-        <Card title={`Uploaded Photos (${claim.documents.length})`}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            {claim.documents.map((doc) => {
-              const uri = resolveFileUrl(doc.fileUrl);
-              return (
-                <View key={doc.id} style={styles.docThumbWrap}>
-                  <Image source={{ uri }} style={styles.docThumb} />
-                  <Text style={styles.docCat} numberOfLines={1}>{doc.category}</Text>
-                </View>
-              );
-            })}
-          </ScrollView>
-        </Card>
-      )}
+        {showSummary && (
+          <View style={styles.summaryExtra}>
+            <InfoRow
+              label="Vehicle"
+              value={`${claim.vehicleRegNo} (${claim.vehicleMake || ''} ${claim.vehicleModel || ''})`}
+            />
+            <InfoRow label="Phone" value={claim.policyholderPhone} />
+            <InfoRow label="Accident Time" value={formatDateTime(claim.accidentDateTime)} />
+            <InfoRow label="Incident Note" value={claim.description} />
+            {claim.documents?.length > 0 && (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }}>
+                {claim.documents.map((doc) => (
+                  <View key={doc.id} style={styles.docThumbWrap}>
+                    <Image source={{ uri: resolveFileUrl(doc.fileUrl) }} style={styles.docThumb} />
+                    <Text style={styles.docCat} numberOfLines={1}>{doc.category}</Text>
+                  </View>
+                ))}
+              </ScrollView>
+            )}
+          </View>
+        )}
+      </View>
 
       {alreadySubmitted ? (
-        <Card title="Submitted Assessment Report" subtitle="Inspection completed">
-          <InfoRow label="Severity" value={claim.assessorReport.damageSeverity} />
-          <InfoRow label="Est. Repair Cost" value={formatRs(claim.assessorReport.estimatedRepairCost)} />
-          <InfoRow label="Recommendation" value={claim.assessorReport.recommendation} />
-          <InfoRow label="Driver" value={claim.assessorReport.driverName} />
-          <InfoRow label="Police Report" value={claim.assessorReport.policeReportNo} />
-          <InfoRow label="Damage Summary" value={claim.assessorReport.damageDescription} />
-          <InfoRow label="Assessor Notes" value={claim.assessorReport.notes} />
+        <Card title="Submitted Assessment Report" subtitle="Field inspection completed">
+          <InfoRow label="1. Accident Type" value={claim.assessorReport.accidentType} />
+          <InfoRow label="2. Weather / Road" value={claim.assessorReport.weatherCondition} />
+          <InfoRow label="3. Damage Severity" value={claim.assessorReport.damageSeverity} />
+          <InfoRow label="4. Est. Repair Cost" value={formatRs(claim.assessorReport.estimatedRepairCost)} />
+          <InfoRow label="5. Recommendation" value={claim.assessorReport.recommendation} />
+          <InfoRow label="6. Driver Name" value={claim.assessorReport.driverName} />
+          <InfoRow label="7. Police Report No" value={claim.assessorReport.policeReportNo} />
+          <InfoRow label="8. Damaged Parts" value={claim.assessorReport.damagedParts} />
+          <InfoRow label="9. Findings" value={claim.assessorReport.damageDescription} />
+          <InfoRow label="10. Assessor Notes" value={claim.assessorReport.notes} />
         </Card>
       ) : (
         <>
-          <Card title="1. Vehicle & Site Conditions">
-            <ChipSelector
-              label="Accident Type"
-              options={['COLLISION', 'REAR_END', 'SIDE_IMPACT', 'ROLLOVER', 'FLOOD', 'THEFT', 'OTHER']}
-              value={form.accidentType}
-              onChange={(v) => set('accidentType', v)}
-            />
-            <ChipSelector
-              label="Weather / Road"
-              options={['CLEAR', 'RAINY', 'SLIPPERY', 'NIGHT_LOW_VISIBILITY']}
-              value={form.weatherCondition}
-              onChange={(v) => set('weatherCondition', v)}
-            />
-            <InputField label="Odometer Reading (km)" value={form.odometerKm} onChangeText={(v) => set('odometerKm', v)} keyboardType="numeric" placeholder="45200" />
-            <View style={styles.switchRow}>
-              <Text style={styles.switchLabel}>Vehicle Drivable?</Text>
-              <Switch value={form.vehicleDrivable} onValueChange={(v) => set('vehicleDrivable', v)} />
+          {/* Numbered 4-Step Interactive Wizard Bar */}
+          <View style={[styles.stepperCard, SHADOW.card]}>
+            <View style={styles.stepCirclesRow}>
+              {FORM_STEPS.map((s, idx) => {
+                const active = s.num === activeStep;
+                const done = s.num < activeStep;
+                return (
+                  <React.Fragment key={s.num}>
+                    <TouchableOpacity
+                      activeOpacity={0.8}
+                      onPress={() => setActiveStep(s.num)}
+                      style={styles.stepItem}
+                    >
+                      <View
+                        style={[
+                          styles.stepCircle,
+                          active && styles.stepCircleActive,
+                          done && styles.stepCircleDone,
+                        ]}
+                      >
+                        {done ? (
+                          <Ionicons name="checkmark" size={16} color="#ffffff" />
+                        ) : (
+                          <Text style={[styles.stepNumText, active && { color: '#ffffff' }]}>
+                            {s.num}
+                          </Text>
+                        )}
+                      </View>
+                      <Text
+                        style={[styles.stepShortLabel, active && { color: COLORS.navy, fontWeight: '800' }]}
+                        numberOfLines={1}
+                      >
+                        {s.title}
+                      </Text>
+                    </TouchableOpacity>
+                    {idx < FORM_STEPS.length - 1 && (
+                      <View style={[styles.stepConnector, done && { backgroundColor: COLORS.emerald }]} />
+                    )}
+                  </React.Fragment>
+                );
+              })}
             </View>
-          </Card>
+            <View style={styles.stepBanner}>
+              <Text style={styles.stepBannerTitle}>
+                Step {currentStepMeta.num} of 4 — {currentStepMeta.title}
+              </Text>
+              <Text style={styles.stepBannerSub}>{currentStepMeta.sub}</Text>
+            </View>
+          </View>
 
-          <Card title="2. Driver & Document Verification">
-            <InputField label="Driver Full Name" value={form.driverName} onChangeText={(v) => set('driverName', v)} placeholder="Name of driver at time of accident" />
-            <InputField label="Driving License No" value={form.driverLicenseNo} onChangeText={(v) => set('driverLicenseNo', v)} placeholder="B1234567" />
-            <ChipSelector
-              label="License Status"
-              options={['VALID', 'EXPIRED', 'NOT_PRODUCED', 'SUSPENDED']}
-              value={form.driverLicenseStatus}
-              onChange={(v) => set('driverLicenseStatus', v)}
-            />
-            <InputField label="Driver Phone" value={form.driverPhone} onChangeText={(v) => set('driverPhone', v)} keyboardType="phone-pad" placeholder="+9477..." />
-            <View style={styles.switchRow}>
-              <Text style={styles.switchLabel}>CR Book & Insurance Card Verified?</Text>
-              <Switch value={form.docsVerified} onValueChange={(v) => set('docsVerified', v)} />
-            </View>
-            <View style={styles.switchRow}>
-              <Text style={styles.switchLabel}>Alcohol / DUI Suspected?</Text>
-              <Switch value={form.alcoholSuspected} onValueChange={(v) => set('alcoholSuspected', v)} />
-            </View>
-          </Card>
+          {/* STEP 1: VEHICLE & SITE */}
+          {activeStep === 1 && (
+            <Card title="1. Vehicle & Site Conditions" subtitle="Select accident category and record site readings">
+              <SelectPicker
+                label="1.1 Accident Type"
+                value={form.accidentType}
+                options={ACCIDENT_TYPE_OPTIONS}
+                onChange={(v) => set('accidentType', v)}
+              />
+              <SelectPicker
+                label="1.2 Weather & Road Condition"
+                value={form.weatherCondition}
+                options={WEATHER_OPTIONS}
+                onChange={(v) => set('weatherCondition', v)}
+              />
+              <InputField
+                label="1.3 Odometer Reading (km)"
+                value={form.odometerKm}
+                onChangeText={(v) => set('odometerKm', v)}
+                keyboardType="numeric"
+                placeholder="e.g., 45200"
+              />
+              <ToggleCard
+                number="1.4"
+                title="Is the Vehicle Drivable?"
+                subtitle="Turn off if towing is required"
+                value={form.vehicleDrivable}
+                onValueChange={(v) => set('vehicleDrivable', v)}
+              />
+            </Card>
+          )}
 
-          <Card title="3. Police, Injuries & Third-Party">
-            <InputField label="Police Station" value={form.policeStation} onChangeText={(v) => set('policeStation', v)} placeholder="e.g., Bambalapitiya Police" />
-            <InputField label="Police Report / CIB No" value={form.policeReportNo} onChangeText={(v) => set('policeReportNo', v)} placeholder="CIB-2026-..." />
-            <View style={styles.switchRow}>
-              <Text style={styles.switchLabel}>Injuries Reported?</Text>
-              <Switch value={form.injuriesReported} onValueChange={(v) => set('injuriesReported', v)} />
-            </View>
-            {form.injuriesReported && (
-              <InputField label="Injury Details" value={form.injuryDetails} onChangeText={(v) => set('injuryDetails', v)} multiline numberOfLines={2} />
+          {/* STEP 2: DRIVER & DOCUMENTS */}
+          {activeStep === 2 && (
+            <Card title="2. Driver & Document Verification" subtitle="Verify driver license, CR book, and insurance card">
+              <InputField
+                label="2.1 Driver Full Name"
+                value={form.driverName}
+                onChangeText={(v) => set('driverName', v)}
+                placeholder="Full name of driver at time of accident"
+              />
+              <InputField
+                label="2.2 Driving License Number"
+                value={form.driverLicenseNo}
+                onChangeText={(v) => set('driverLicenseNo', v)}
+                placeholder="e.g., B1234567"
+                autoCapitalize="characters"
+              />
+              <SelectPicker
+                label="2.3 Driving License Status"
+                value={form.driverLicenseStatus}
+                options={LICENSE_STATUS_OPTIONS}
+                onChange={(v) => set('driverLicenseStatus', v)}
+              />
+              <InputField
+                label="2.4 Driver Contact Phone"
+                value={form.driverPhone}
+                onChangeText={(v) => set('driverPhone', v)}
+                keyboardType="phone-pad"
+                placeholder="0771234567"
+              />
+              <ToggleCard
+                number="2.5"
+                title="CR Book & Insurance Card Verified?"
+                subtitle="Confirm physical registration & valid insurance card"
+                value={form.docsVerified}
+                onValueChange={(v) => set('docsVerified', v)}
+              />
+              <ToggleCard
+                number="2.6"
+                title="Alcohol / DUI Suspected?"
+                subtitle="Flag immediately if driver intoxication is suspected"
+                value={form.alcoholSuspected}
+                onValueChange={(v) => set('alcoholSuspected', v)}
+                danger
+              />
+            </Card>
+          )}
+
+          {/* STEP 3: POLICE & THIRD-PARTY */}
+          {activeStep === 3 && (
+            <Card title="3. Police, Injuries & Third-Party" subtitle="Record police CIB reference and any third-party involvement">
+              <InputField
+                label="3.1 Police Station"
+                value={form.policeStation}
+                onChangeText={(v) => set('policeStation', v)}
+                placeholder="e.g., Bambalapitiya Police Station"
+              />
+              <InputField
+                label="3.2 Police Report / CIB Number"
+                value={form.policeReportNo}
+                onChangeText={(v) => set('policeReportNo', v)}
+                placeholder="e.g., CIB-2026-1042"
+              />
+              <ToggleCard
+                number="3.3"
+                title="Any Injuries Reported?"
+                subtitle="Driver, passengers, or pedestrians injured"
+                value={form.injuriesReported}
+                onValueChange={(v) => set('injuriesReported', v)}
+                danger
+              />
+              {form.injuriesReported && (
+                <InputField
+                  label="3.3a Injury Details"
+                  value={form.injuryDetails}
+                  onChangeText={(v) => set('injuryDetails', v)}
+                  multiline
+                  numberOfLines={2}
+                  placeholder="Describe injuries and hospital admission if any..."
+                />
+              )}
+              <ToggleCard
+                number="3.4"
+                title="Third-Party Vehicle / Property Involved?"
+                subtitle="Damage to another vehicle or roadside property"
+                value={form.thirdPartyInvolved}
+                onValueChange={(v) => set('thirdPartyInvolved', v)}
+              />
+              {form.thirdPartyInvolved && (
+                <InputField
+                  label="3.4a Third-Party Details"
+                  value={form.thirdPartyDetails}
+                  onChangeText={(v) => set('thirdPartyDetails', v)}
+                  multiline
+                  numberOfLines={2}
+                  placeholder="Vehicle reg no, owner name, damage summary..."
+                />
+              )}
+            </Card>
+          )}
+
+          {/* STEP 4: DAMAGE ASSESSMENT & SUBMIT */}
+          {activeStep === 4 && (
+            <Card title="4. Damage Assessment & Cost Estimate" subtitle="Final severity rating, repair estimate (Rs.), and site photos">
+              <SelectPicker
+                label="4.1 Damage Severity"
+                value={form.damageSeverity}
+                options={SEVERITY_OPTIONS}
+                onChange={(v) => set('damageSeverity', v)}
+              />
+              <InputField
+                label="4.2 Estimated Repair Cost (Rs.) *"
+                value={form.estimatedRepairCost}
+                onChangeText={(v) => set('estimatedRepairCost', v)}
+                keyboardType="numeric"
+                placeholder="e.g., 185000"
+                helper="Your independent field estimate in Sri Lankan Rupees"
+              />
+              <SelectPicker
+                label="4.3 Assessor Recommendation"
+                value={form.recommendation}
+                options={RECOMMENDATION_OPTIONS}
+                onChange={(v) => set('recommendation', v)}
+              />
+              <InputField
+                label="4.4 Damaged Parts List"
+                value={form.damagedParts}
+                onChangeText={(v) => set('damagedParts', v)}
+                placeholder="Front bumper, left headlamp, radiator grille..."
+              />
+              <InputField
+                label="4.5 Detailed Inspection Findings *"
+                value={form.damageDescription}
+                onChangeText={(v) => set('damageDescription', v)}
+                multiline
+                numberOfLines={3}
+                placeholder="Summarize physical inspection findings and damage consistency..."
+              />
+              <PhotoPickerField
+                photos={photos}
+                onChange={setPhotos}
+                label="4.6 On-Site Inspection Photos (JPG, PNG, WEBP • max 10 MB)"
+              />
+              <InputField
+                label="4.7 Additional Assessor Notes (Optional)"
+                value={form.notes}
+                onChangeText={(v) => set('notes', v)}
+                multiline
+                numberOfLines={2}
+                placeholder="Any extra observations for the Claims Officer..."
+              />
+            </Card>
+          )}
+
+          {/* Bottom Step Navigation Controls */}
+          <View style={styles.navBar}>
+            {activeStep > 1 ? (
+              <Button
+                title="← Previous"
+                variant="secondary"
+                size="lg"
+                style={{ flex: 0.44 }}
+                onPress={() => setActiveStep((s) => Math.max(1, s - 1))}
+              />
+            ) : null}
+
+            {activeStep < 4 ? (
+              <Button
+                title={`Next: Step ${activeStep + 1} →`}
+                variant="navy"
+                size="lg"
+                style={{ flex: 1 }}
+                onPress={() => setActiveStep((s) => Math.min(4, s + 1))}
+              />
+            ) : (
+              <Button
+                title="Submit Assessment"
+                variant="success"
+                size="lg"
+                style={{ flex: 1 }}
+                loading={submitting}
+                onPress={handleSubmit}
+                icon={<Ionicons name="checkmark-circle-outline" size={18} color="#ffffff" />}
+              />
             )}
-            <View style={styles.switchRow}>
-              <Text style={styles.switchLabel}>Third-Party Vehicle / Property Involved?</Text>
-              <Switch value={form.thirdPartyInvolved} onValueChange={(v) => set('thirdPartyInvolved', v)} />
-            </View>
-            {form.thirdPartyInvolved && (
-              <InputField label="Third-Party Details" value={form.thirdPartyDetails} onChangeText={(v) => set('thirdPartyDetails', v)} multiline numberOfLines={2} />
-            )}
-          </Card>
-
-          <Card title="4. Damage Assessment & Recommendation">
-            <ChipSelector
-              label="Damage Severity"
-              options={DAMAGE_SEVERITIES}
-              value={form.damageSeverity}
-              onChange={(v) => set('damageSeverity', v)}
-            />
-            <InputField
-              label="Estimated Repair Cost (Rs.)"
-              value={form.estimatedRepairCost}
-              onChangeText={(v) => set('estimatedRepairCost', v)}
-              keyboardType="numeric"
-              placeholder="185000"
-            />
-            <InputField
-              label="Damaged Parts List"
-              value={form.damagedParts}
-              onChangeText={(v) => set('damagedParts', v)}
-              placeholder="Front bumper, left headlamp, radiator grille..."
-            />
-            <InputField
-              label="Damage Description *"
-              value={form.damageDescription}
-              onChangeText={(v) => set('damageDescription', v)}
-              multiline
-              numberOfLines={3}
-              placeholder="Detailed findings from physical vehicle inspection..."
-            />
-            <ChipSelector
-              label="Recommendation"
-              options={ASSESSMENT_RECOMMENDATIONS}
-              value={form.recommendation}
-              onChange={(v) => set('recommendation', v)}
-            />
-            <InputField
-              label="Additional Assessor Notes"
-              value={form.notes}
-              onChangeText={(v) => set('notes', v)}
-              multiline
-              numberOfLines={2}
-            />
-
-            <PhotoPickerField
-              photos={photos}
-              onChange={setPhotos}
-              label="On-Site Inspection Photos (Optional)"
-            />
-
-            <Button
-              title="Submit Field Assessment Report"
-              variant="navy"
-              size="lg"
-              loading={submitting}
-              onPress={handleSubmit}
-              icon={<Ionicons name="checkmark-circle-outline" size={18} color="#ffffff" />}
-            />
-          </Card>
+          </View>
         </>
       )}
     </ScreenLayout>
@@ -312,15 +580,128 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
-  docThumbWrap: { marginRight: 10, width: 96 },
-  docThumb: { width: 96, height: 80, borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.border },
-  docCat: { fontSize: 9, fontWeight: '700', color: COLORS.textMuted, marginTop: 4 },
-  switchRow: {
+  summaryBox: {
+    backgroundColor: '#ffffff',
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 13,
+    marginBottom: 14,
+  },
+  summaryTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  summaryHolder: { fontSize: 14, fontWeight: '800', color: COLORS.text },
+  summaryLoc: { fontSize: 11, color: COLORS.textMuted, marginTop: 2, lineHeight: 16 },
+  quickBtns: { flexDirection: 'row', gap: 6 },
+  iconAction: {
+    width: 34,
+    height: 34,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.bg,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  summaryExtra: {
+    marginTop: 12,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.surface,
+  },
+  docThumbWrap: { marginRight: 10, width: 92 },
+  docThumb: { width: 92, height: 74, borderRadius: RADIUS.md, borderWidth: 1, borderColor: COLORS.border },
+  docCat: { fontSize: 9, fontWeight: '700', color: COLORS.textMuted, marginTop: 3 },
+  stepperCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 14,
+    marginBottom: 14,
+  },
+  stepCirclesRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 8,
-    marginBottom: 4,
   },
-  switchLabel: { fontSize: 13, fontWeight: '700', color: COLORS.textSecondary },
+  stepItem: {
+    alignItems: 'center',
+    width: 68,
+  },
+  stepCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 2,
+    borderColor: COLORS.borderStrong,
+    backgroundColor: COLORS.bg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepCircleActive: {
+    backgroundColor: COLORS.navy,
+    borderColor: COLORS.navy,
+  },
+  stepCircleDone: {
+    backgroundColor: COLORS.emerald,
+    borderColor: COLORS.emerald,
+  },
+  stepNumText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: COLORS.textSecondary,
+  },
+  stepShortLabel: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: COLORS.textMuted,
+    marginTop: 5,
+    textAlign: 'center',
+  },
+  stepConnector: {
+    flex: 1,
+    height: 2,
+    backgroundColor: COLORS.border,
+    marginBottom: 16,
+    marginHorizontal: -4,
+  },
+  stepBanner: {
+    marginTop: 12,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.surface,
+    alignItems: 'center',
+  },
+  stepBannerTitle: { fontSize: 13, fontWeight: '800', color: COLORS.navy },
+  stepBannerSub: { fontSize: 11, color: COLORS.textMuted, marginTop: 2 },
+  toggleCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    padding: 12,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: '#fafcff',
+    marginBottom: 12,
+  },
+  toggleCardDanger: {
+    borderColor: COLORS.roseBorder,
+    backgroundColor: COLORS.roseBg,
+  },
+  toggleTitle: { fontSize: 13, fontWeight: '800', color: COLORS.text },
+  toggleSub: { fontSize: 11, color: COLORS.textMuted, marginTop: 2 },
+  toggleRight: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  toggleState: { fontSize: 11, fontWeight: '800' },
+  navBar: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 2,
+    marginBottom: 10,
+  },
 });
