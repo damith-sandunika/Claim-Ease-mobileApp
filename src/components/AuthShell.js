@@ -18,8 +18,9 @@ import { COLORS, RADIUS, SHADOW } from '../theme/tokens';
 const logoImg = require('../../assets/claimease-logo.png');
 
 /**
- * Unified Auth Shell shared identically by Login, Register, and Forgot Password screens.
- * Cleanly vertically centered, balanced top spacing, subtle Brand Navy header, zero contact numbers.
+ * Unified Auth Shell shared identically by Login, Register, and Forgot Password.
+ * Brand Navy Header is locked to the top with the logo & title cleanly inside it
+ * (matching RegisterScreen's exact layout on all screen heights), with the white card overlapping below.
  */
 export default function AuthShell({ title, subtitle, onBack = null, children }) {
   const insets = useSafeAreaInsets();
@@ -27,36 +28,32 @@ export default function AuthShell({ title, subtitle, onBack = null, children }) 
   const { branding } = useAuth();
 
   return (
-    <View style={styles.root}>
-      {/* Compact Brand Navy Top Backdrop */}
-      <View style={[styles.navyBackdrop, { height: topPad + 210 }]}>
-        <View style={styles.decorCircle} pointerEvents="none" />
-        <View style={styles.decorDiamond} pointerEvents="none" />
-        <View style={styles.maroonLine} />
-      </View>
-
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    <KeyboardAvoidingView
+      style={styles.root}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
+      <ScrollView
+        style={styles.root}
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: Math.max(insets.bottom, 24) + 16 }}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        bounces={false}
       >
-        <ScrollView
-          contentContainerStyle={[
-            styles.scrollContent,
-            {
-              paddingTop: topPad + 16,
-              paddingBottom: Math.max(insets.bottom, 20) + 18,
-            },
-          ]}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
+        {/* Locked Brand Navy Top Header */}
+        <View style={[styles.navyHeader, { paddingTop: topPad + 20 }]}>
+          <View style={styles.decorCircle} pointerEvents="none" />
+          <View style={styles.decorDiamond} pointerEvents="none" />
+
           {onBack && (
-            <TouchableOpacity onPress={onBack} style={styles.backBtn} activeOpacity={0.75}>
+            <TouchableOpacity
+              onPress={onBack}
+              style={[styles.backBtn, { top: topPad + 12 }]}
+              activeOpacity={0.75}
+            >
               <Ionicons name="arrow-back" size={19} color="#ffffff" />
             </TouchableOpacity>
           )}
 
-          {/* Centered Brand Logo & Title */}
           <View style={styles.brandCenter}>
             <View style={styles.logoCard}>
               <Image source={logoImg} style={styles.logo} resizeMode="contain" />
@@ -69,15 +66,17 @@ export default function AuthShell({ title, subtitle, onBack = null, children }) 
             </Text>
           </View>
 
-          {/* Elevated White Auth Card */}
-          <View style={[styles.card, SHADOW.header]}>
-            <Text style={styles.heading}>{title}</Text>
-            {subtitle ? <Text style={styles.subHeading}>{subtitle}</Text> : null}
-            {children}
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </View>
+          <View style={styles.maroonLine} />
+        </View>
+
+        {/* Overlapping White Auth Card */}
+        <View style={[styles.card, SHADOW.header]}>
+          <Text style={styles.heading}>{title}</Text>
+          {subtitle ? <Text style={styles.subHeading}>{subtitle}</Text> : null}
+          {children}
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -86,29 +85,28 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.bg,
   },
-  navyBackdrop: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
+  navyHeader: {
     backgroundColor: COLORS.navy,
+    paddingHorizontal: 20,
+    paddingBottom: 42,
     borderBottomLeftRadius: 24,
     borderBottomRightRadius: 24,
     overflow: 'hidden',
+    position: 'relative',
   },
   decorCircle: {
     position: 'absolute',
     right: -40,
     top: -30,
-    width: 160,
-    height: 160,
-    borderRadius: 80,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    width: 155,
+    height: 155,
+    borderRadius: 78,
+    backgroundColor: 'rgba(255,255,255,0.06)',
   },
   decorDiamond: {
     position: 'absolute',
-    left: -30,
-    bottom: -20,
+    left: -32,
+    bottom: -24,
     width: 96,
     height: 96,
     borderRadius: 16,
@@ -118,20 +116,16 @@ const styles = StyleSheet.create({
   maroonLine: {
     position: 'absolute',
     bottom: 0,
-    left: 0,
-    right: 0,
+    left: 28,
+    right: 28,
     height: 3,
+    borderTopLeftRadius: 3,
+    borderTopRightRadius: 3,
     backgroundColor: COLORS.maroon,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    paddingHorizontal: 18,
   },
   backBtn: {
     position: 'absolute',
-    top: 48,
-    left: 18,
+    left: 16,
     zIndex: 10,
     width: 38,
     height: 38,
@@ -144,7 +138,7 @@ const styles = StyleSheet.create({
   },
   brandCenter: {
     alignItems: 'center',
-    marginBottom: 18,
+    zIndex: 2,
   },
   logoCard: {
     width: 68,
@@ -178,6 +172,8 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: '#ffffff',
+    marginHorizontal: 16,
+    marginTop: -24,
     borderRadius: RADIUS.xl,
     borderWidth: 1,
     borderColor: COLORS.border,
