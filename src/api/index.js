@@ -102,6 +102,7 @@ export const notificationApi = {
   unreadCount: () => api.get('/notifications/unread-count').then((r) => r.data.data.count),
   markRead: (id) => api.patch(`/notifications/${id}/read`),
   markAllRead: () => api.patch('/notifications/read-all'),
+  registerPushToken: (token) => api.post('/notifications/push-token', { token }),
 };
 
 export const reportApi = {

@@ -3,6 +3,7 @@ import { Alert, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { WEB_BASE_URL } from '../../config/env';
+import { setupPushNotifications, showLocalPushBanner } from '../../services/pushNotifications';
 import ScreenLayout from '../../components/ScreenLayout';
 import { Button, Card } from '../../components/UI';
 import { COLORS, RADIUS, SHADOW } from '../../theme/tokens';
@@ -136,6 +137,24 @@ export default function ProfileScreen() {
           label="Support Email"
           value={branding?.support_email || 'support@claimease.lk'}
           onPress={() => Linking.openURL(`mailto:${branding?.support_email || 'support@claimease.lk'}`)}
+        />
+        <ProfileRow
+          icon="notifications-outline"
+          iconBg={COLORS.violetBg}
+          iconColor={COLORS.violet}
+          label="Push Notifications"
+          value="Tap to test native phone alert"
+          onPress={async () => {
+            const res = await setupPushNotifications();
+            if (!res.granted) {
+              Alert.alert('Permission Needed', 'Please enable Notifications for ClaimEase in your phone settings.');
+              return;
+            }
+            await showLocalPushBanner({
+              title: 'ClaimEase Live Alerts Active',
+              body: 'You will receive real-time claim assignments, approvals & payout alerts here!',
+            });
+          }}
         />
         <ProfileRow
           icon="globe-outline"
