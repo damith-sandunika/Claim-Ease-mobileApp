@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { getErrorMessage } from '../../api/axiosInstance';
 import AuthShell from '../../components/AuthShell';
+import GoogleSignInButton from '../../components/GoogleSignInButton';
 import { Button, InputField } from '../../components/UI';
 import { COLORS } from '../../theme/tokens';
 
@@ -78,6 +79,8 @@ export default function LoginScreen({ navigation }) {
         onPress={handleLogin}
         icon={<Ionicons name="log-in-outline" size={18} color="#ffffff" />}
       />
+
+      <GoogleSignInButton label="Continue with Google" />
 
       <View style={styles.footerRow}>
         <Text style={styles.footerText}>New policyholder? </Text>

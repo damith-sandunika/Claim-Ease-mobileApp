@@ -9,7 +9,7 @@ import { COLORS, RADIUS } from '../../theme/tokens';
 
 export default function ForgotPasswordScreen({ navigation }) {
   const [channel, setChannel] = useState('SMS'); // 'SMS' | 'EMAIL'
-  const [step, setStep] = useState(1); // 1 = request OTP, 2 = verify OTP & set new password
+  const [step, setStep] = useState(1); // 1 = select channel + enter contact, 2 = enter OTP + new password
   const [identifier, setIdentifier] = useState('');
   const [otp, setOtp] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -33,10 +33,10 @@ export default function ForgotPasswordScreen({ navigation }) {
         channel,
         identifier: identifier.trim(),
       });
-      Alert.alert('Code Sent', res?.message || 'Verification code sent successfully.');
+      Alert.alert('Verification Code Sent', res?.message || 'Verification code sent successfully.');
       setStep(2);
     } catch (err) {
-      Alert.alert('Failed', getErrorMessage(err));
+      Alert.alert('Could Not Send Code', getErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -63,9 +63,11 @@ export default function ForgotPasswordScreen({ navigation }) {
         otp: otp.trim(),
         newPassword,
       });
-      Alert.alert('Password Updated', 'Your password has been reset. Please sign in with your new password.', [
-        { text: 'Back to Sign In', onPress: () => navigation.navigate('Login') },
-      ]);
+      Alert.alert(
+        'Password Updated',
+        'Your password has been reset. You can now sign in with your new password.',
+        [{ text: 'Sign In Now', onPress: () => navigation.navigate('Login') }]
+      );
     } catch (err) {
       Alert.alert('Reset Failed', getErrorMessage(err));
     } finally {
@@ -78,77 +80,106 @@ export default function ForgotPasswordScreen({ navigation }) {
       title="Reset Password"
       subtitle={
         step === 1
-          ? 'Choose Mobile SMS or Email to receive a 6-digit verification code'
-          : 'Enter the 6-digit code sent to you and set a new password'
+          ? 'Select how you would like to receive your 6-digit verification code'
+          : 'Enter the verification code sent to you and choose a strong new password'
       }
       onBack={() => (step === 2 ? setStep(1) : navigation.goBack())}
     >
-      {/* Channel Switcher: Mobile SMS vs Email */}
-      {step === 1 && (
-        <View style={styles.toggleWrap}>
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => {
-              setChannel('SMS');
-              setIdentifier('');
-            }}
-            style={[styles.toggleBtn, channel === 'SMS' && styles.toggleBtnActive]}
-          >
-            <Ionicons
-              name="phone-portrait-outline"
-              size={16}
-              color={channel === 'SMS' ? '#ffffff' : COLORS.textSecondary}
-            />
-            <Text style={[styles.toggleText, channel === 'SMS' && styles.toggleTextActive]}>
-              Mobile SMS
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => {
-              setChannel('EMAIL');
-              setIdentifier('');
-            }}
-            style={[styles.toggleBtn, channel === 'EMAIL' && styles.toggleBtnActive]}
-          >
-            <Ionicons
-              name="mail-outline"
-              size={16}
-              color={channel === 'EMAIL' ? '#ffffff' : COLORS.textSecondary}
-            />
-            <Text style={[styles.toggleText, channel === 'EMAIL' && styles.toggleTextActive]}>
-              Email
-            </Text>
-          </TouchableOpacity>
-        </View>
-      )}
-
       {step === 1 ? (
-        <>
-          <InputField
-            label={channel === 'SMS' ? 'Registered Mobile Number' : 'Registered Email Address'}
-            value={identifier}
-            onChangeText={setIdentifier}
-            placeholder={channel === 'SMS' ? '0771234567 or +94771234567' : 'name@claimease.lk'}
-            keyboardType={channel === 'SMS' ? 'phone-pad' : 'email-address'}
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
+        <View style={styles.stepBody}>
+          {/* Separate Spacious Method Cards */}
+          <Text style={styles.sectionLabel}>Choose Verification Method</Text>
+
+          <View style={styles.methodStack}>
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => {
+                setChannel('SMS');
+                setIdentifier('');
+              }}
+              style={[styles.methodCard, channel === 'SMS' && styles.methodCardActive]}
+            >
+              <View style={[styles.methodIcon, channel === 'SMS' && styles.methodIconActive]}>
+                <Ionicons
+                  name="phone-portrait-outline"
+                  size={20}
+                  color={channel === 'SMS' ? '#ffffff' : COLORS.navy}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.methodTitle, channel === 'SMS' && { color: COLORS.navy }]}>
+                  Reset via Mobile SMS
+                </Text>
+                <Text style={styles.methodSub}>
+                  Receive a 6-digit OTP on your Sri Lankan mobile number
+                </Text>
+              </View>
+              <Ionicons
+                name={channel === 'SMS' ? 'checkmark-circle' : 'ellipse-outline'}
+                size={22}
+                color={channel === 'SMS' ? COLORS.navy : COLORS.borderStrong}
+              />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => {
+                setChannel('EMAIL');
+                setIdentifier('');
+              }}
+              style={[styles.methodCard, channel === 'EMAIL' && styles.methodCardActive]}
+            >
+              <View style={[styles.methodIcon, channel === 'EMAIL' && styles.methodIconActive]}>
+                <Ionicons
+                  name="mail-outline"
+                  size={20}
+                  color={channel === 'EMAIL' ? '#ffffff' : COLORS.navy}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.methodTitle, channel === 'EMAIL' && { color: COLORS.navy }]}>
+                  Reset via Email
+                </Text>
+                <Text style={styles.methodSub}>
+                  Receive a 6-digit verification code in your inbox
+                </Text>
+              </View>
+              <Ionicons
+                name={channel === 'EMAIL' ? 'checkmark-circle' : 'ellipse-outline'}
+                size={22}
+                color={channel === 'EMAIL' ? COLORS.navy : COLORS.borderStrong}
+              />
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.inputSection}>
+            <InputField
+              label={channel === 'SMS' ? 'Registered Mobile Number' : 'Registered Email Address'}
+              value={identifier}
+              onChangeText={setIdentifier}
+              placeholder={channel === 'SMS' ? '0771234567 or +94771234567' : 'name@claimease.lk'}
+              keyboardType={channel === 'SMS' ? 'phone-pad' : 'email-address'}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+          </View>
+
           <Button
-            title={channel === 'SMS' ? 'Send SMS Code' : 'Send Email Code'}
+            title={channel === 'SMS' ? 'Send SMS Verification Code' : 'Send Email Verification Code'}
             variant="navy"
             size="lg"
             loading={submitting}
             onPress={handleSendOtp}
             icon={<Ionicons name="send-outline" size={17} color="#ffffff" />}
+            style={{ marginTop: 6 }}
           />
-        </>
+        </View>
       ) : (
-        <>
+        <View style={styles.stepBody}>
           <View style={styles.sentBanner}>
-            <Ionicons name="checkmark-circle" size={18} color={COLORS.emerald} />
+            <Ionicons name="checkmark-circle" size={20} color={COLORS.emerald} />
             <Text style={styles.sentText}>
-              6-digit code sent via {channel} to {identifier}
+              Code sent via {channel} to {identifier}
             </Text>
           </View>
 
@@ -156,7 +187,7 @@ export default function ForgotPasswordScreen({ navigation }) {
             label="6-Digit Verification Code"
             value={otp}
             onChangeText={setOtp}
-            placeholder="123456"
+            placeholder="Enter 6-digit OTP"
             keyboardType="number-pad"
             maxLength={6}
           />
@@ -189,18 +220,19 @@ export default function ForgotPasswordScreen({ navigation }) {
           />
 
           <Button
-            title="Reset Password"
+            title="Update Password"
             variant="navy"
             size="lg"
             loading={submitting}
             onPress={handleReset}
             icon={<Ionicons name="key-outline" size={17} color="#ffffff" />}
+            style={{ marginTop: 6 }}
           />
 
           <TouchableOpacity onPress={handleSendOtp} style={styles.resendBtn} disabled={submitting}>
-            <Text style={styles.resendText}>Didn't receive the code? Resend</Text>
+            <Text style={styles.resendText}>Didn't receive the code? Resend Code</Text>
           </TouchableOpacity>
-        </>
+        </View>
       )}
 
       <View style={styles.footerRow}>
@@ -214,54 +246,82 @@ export default function ForgotPasswordScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  toggleWrap: {
-    flexDirection: 'row',
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.md,
-    padding: 4,
-    marginBottom: 16,
-    gap: 4,
+  stepBody: {
+    marginTop: 4,
   },
-  toggleBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 9,
-    borderRadius: RADIUS.sm,
-  },
-  toggleBtnActive: {
-    backgroundColor: COLORS.navy,
-  },
-  toggleText: {
-    fontSize: 12,
+  sectionLabel: {
+    fontSize: 11,
     fontWeight: '700',
     color: COLORS.textSecondary,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginBottom: 10,
   },
-  toggleTextActive: {
-    color: '#ffffff',
+  methodStack: {
+    gap: 12,
+    marginBottom: 20,
+  },
+  methodCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1.5,
+    borderColor: COLORS.border,
+    backgroundColor: '#ffffff',
+  },
+  methodCardActive: {
+    borderColor: COLORS.navy,
+    backgroundColor: '#f4f8ff',
+  },
+  methodIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  methodIconActive: {
+    backgroundColor: COLORS.navy,
+  },
+  methodTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: COLORS.text,
+  },
+  methodSub: {
+    fontSize: 11,
+    color: COLORS.textMuted,
+    marginTop: 3,
+    lineHeight: 16,
+  },
+  inputSection: {
+    marginBottom: 6,
   },
   sentBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
     backgroundColor: COLORS.emeraldBg,
     borderWidth: 1,
     borderColor: COLORS.emeraldBorder,
     borderRadius: RADIUS.md,
-    padding: 10,
-    marginBottom: 14,
+    padding: 12,
+    marginBottom: 18,
   },
   sentText: {
     flex: 1,
     fontSize: 12,
     fontWeight: '700',
     color: COLORS.emerald,
+    lineHeight: 17,
   },
   resendBtn: {
     alignItems: 'center',
-    marginTop: 12,
+    marginTop: 14,
+    paddingVertical: 4,
   },
   resendText: {
     fontSize: 12,
@@ -271,8 +331,8 @@ const styles = StyleSheet.create({
   footerRow: {
     flexDirection: 'row',
     justifyContent: 'center',
-    marginTop: 18,
-    paddingTop: 15,
+    marginTop: 22,
+    paddingTop: 16,
     borderTopWidth: 1,
     borderTopColor: COLORS.surface,
   },
