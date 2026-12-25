@@ -87,29 +87,33 @@ function RoleTabs({ navigation }) {
         screenOptions={({ route }) => ({
           headerShown: false,
           tabBarShowLabel: false,
-          tabBarActiveTintColor: '#ffffff',
-          tabBarInactiveTintColor: COLORS.textMuted,
+          tabBarActiveTintColor: COLORS.navy,
+          tabBarInactiveTintColor: COLORS.textSubtle,
           tabBarStyle: {
             backgroundColor: '#ffffff',
             borderTopWidth: 1,
-            borderTopColor: COLORS.border,
-            height: 56 + bottomInset,
+            borderTopColor: '#eef2f6',
+            height: 54 + bottomInset,
             paddingBottom: bottomInset,
-            paddingTop: 8,
-            elevation: 10,
+            paddingTop: 6,
+            elevation: 6,
             shadowColor: '#0f172a',
-            shadowOffset: { width: 0, height: -3 },
-            shadowOpacity: 0.08,
-            shadowRadius: 8,
+            shadowOffset: { width: 0, height: -2 },
+            shadowOpacity: 0.05,
+            shadowRadius: 6,
           },
           tabBarIcon: ({ color, focused }) => {
             const pair = TAB_ICONS[route.name] || ['ellipse', 'ellipse-outline'];
             return (
               <View style={styles.iconWrap}>
-                <View style={[styles.iconPill, focused && styles.iconPillActive]}>
-                  <Ionicons name={focused ? pair[0] : pair[1]} size={22} color={color} />
+                <View style={[styles.iconCircle, focused && styles.iconCircleActive]}>
+                  <Ionicons
+                    name={focused ? pair[0] : pair[1]}
+                    size={focused ? 23 : 22}
+                    color={color}
+                  />
                 </View>
-                {focused && <View style={styles.activeDot} />}
+                <View style={[styles.activeBar, focused && styles.activeBarVisible]} />
               </View>
             );
           },
@@ -228,21 +232,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  iconPill: {
-    width: 48,
-    height: 36,
-    borderRadius: RADIUS.lg,
+  iconCircle: {
+    width: 42,
+    height: 34,
+    borderRadius: RADIUS.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  iconPillActive: {
-    backgroundColor: COLORS.navy,
+  iconCircleActive: {
+    backgroundColor: 'rgba(3, 43, 86, 0.08)',
   },
-  activeDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: COLORS.maroon,
+  activeBar: {
+    width: 18,
+    height: 2.5,
+    borderRadius: 2,
+    backgroundColor: 'transparent',
     marginTop: 3,
+  },
+  activeBarVisible: {
+    backgroundColor: COLORS.navy,
   },
 });
