@@ -542,35 +542,39 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
           )}
 
           {/* Bottom Step Navigation Controls */}
-          <View style={styles.navBar}>
+          <View style={[styles.navBarCard, SHADOW.card]}>
             {activeStep > 1 ? (
-              <Button
-                title="← Previous"
-                variant="secondary"
-                size="lg"
-                style={{ flex: 0.44 }}
+              <TouchableOpacity
+                activeOpacity={0.75}
                 onPress={() => setActiveStep((s) => Math.max(1, s - 1))}
-              />
+                style={styles.prevBtn}
+              >
+                <Ionicons name="arrow-back" size={16} color={COLORS.navy} />
+                <Text style={styles.prevBtnText}>Back</Text>
+              </TouchableOpacity>
             ) : null}
 
             {activeStep < 4 ? (
-              <Button
-                title={`Next: Step ${activeStep + 1} →`}
-                variant="navy"
-                size="lg"
-                style={{ flex: 1 }}
+              <TouchableOpacity
+                activeOpacity={0.85}
                 onPress={() => setActiveStep((s) => Math.min(4, s + 1))}
-              />
+                style={styles.nextBtn}
+              >
+                <Text style={styles.nextBtnText}>Next Step ({activeStep + 1}/4)</Text>
+                <Ionicons name="arrow-forward" size={16} color="#ffffff" />
+              </TouchableOpacity>
             ) : (
-              <Button
-                title="Submit Assessment"
-                variant="success"
-                size="lg"
-                style={{ flex: 1 }}
-                loading={submitting}
+              <TouchableOpacity
+                activeOpacity={0.85}
+                disabled={submitting}
                 onPress={handleSubmit}
-                icon={<Ionicons name="checkmark-circle-outline" size={18} color="#ffffff" />}
-              />
+                style={[styles.submitBtn, submitting && { opacity: 0.65 }]}
+              >
+                <Ionicons name="checkmark-circle" size={18} color="#ffffff" />
+                <Text style={styles.nextBtnText}>
+                  {submitting ? 'Submitting...' : 'Submit Report'}
+                </Text>
+              </TouchableOpacity>
             )}
           </View>
         </>
@@ -698,10 +702,60 @@ const styles = StyleSheet.create({
   toggleSub: { fontSize: 11, color: COLORS.textMuted, marginTop: 2 },
   toggleRight: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   toggleState: { fontSize: 11, fontWeight: '800' },
-  navBar: {
+  navBarCard: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: 10,
+    backgroundColor: '#ffffff',
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 10,
     marginTop: 2,
-    marginBottom: 10,
+    marginBottom: 12,
+  },
+  prevBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 13,
+    paddingHorizontal: 16,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderColor: COLORS.borderStrong,
+    backgroundColor: COLORS.bg,
+  },
+  prevBtnText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: COLORS.navy,
+  },
+  nextBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 13,
+    paddingHorizontal: 16,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.navy,
+  },
+  submitBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 13,
+    paddingHorizontal: 16,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.emerald,
+  },
+  nextBtnText: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#ffffff',
   },
 });
