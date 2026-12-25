@@ -4,11 +4,11 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { useAuth } from '../context/AuthContext';
 import { notificationApi } from '../api';
-import { COLORS } from '../theme/tokens';
+import { COLORS, RADIUS } from '../theme/tokens';
 import { ROLES } from '../utils/constants';
 import AppHeader from '../components/AppHeader';
 import { LoadingView } from '../components/UI';
@@ -20,11 +20,18 @@ import ProfileScreen from '../screens/common/ProfileScreen';
 import ClaimDetailScreen from '../screens/common/ClaimDetailScreen';
 
 import PolicyholderDashboardScreen from '../screens/policyholder/PolicyholderDashboardScreen';
+import PolicyholderVehiclesScreen from '../screens/policyholder/PolicyholderVehiclesScreen';
+import PolicyholderClaimsScreen from '../screens/policyholder/PolicyholderClaimsScreen';
 import ReportAccidentScreen from '../screens/policyholder/ReportAccidentScreen';
-import AssessorDashboardScreen from '../screens/assessor/AssessorDashboardScreen';
+
+import AssessorOverviewScreen from '../screens/assessor/AssessorOverviewScreen';
+import AssessorCasesListScreen from '../screens/assessor/AssessorCasesListScreen';
 import AssessorCaseDetailScreen from '../screens/assessor/AssessorCaseDetailScreen';
-import GarageDashboardScreen from '../screens/garage/GarageDashboardScreen';
+
+import GarageOverviewScreen from '../screens/garage/GarageOverviewScreen';
+import GarageRequestsListScreen from '../screens/garage/GarageRequestsListScreen';
 import GarageEstimateFormScreen from '../screens/garage/GarageEstimateFormScreen';
+
 import SystemDashboardScreen from '../screens/staff/SystemDashboardScreen';
 import ClaimsQueueScreen from '../screens/staff/ClaimsQueueScreen';
 import PendingApprovalsScreen from '../screens/staff/PendingApprovalsScreen';
@@ -32,6 +39,22 @@ import AdminDirectoryScreen from '../screens/staff/AdminDirectoryScreen';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
+
+const TAB_ICONS = {
+  OverviewTab: ['grid', 'grid-outline'],
+  HomeTab: ['grid', 'grid-outline'],
+  VehiclesTab: ['car-sport', 'car-sport-outline'],
+  MyClaimsTab: ['document-text', 'document-text-outline'],
+  PendingTab: ['time', 'time-outline'],
+  CompletedTab: ['checkmark-done-circle', 'checkmark-done-circle-outline'],
+  GaragePendingTab: ['pricetag', 'pricetag-outline'],
+  GarageAwardedTab: ['construct', 'construct-outline'],
+  OfficerPendingTab: ['time', 'time-outline'],
+  ClaimsTab: ['document-text', 'document-text-outline'],
+  ApprovalsTab: ['checkmark-done-circle', 'checkmark-done-circle-outline'],
+  ManageTab: ['layers', 'layers-outline'],
+  ProfileTab: ['person-circle', 'person-circle-outline'],
+};
 
 function RoleTabs({ navigation }) {
   const insets = useSafeAreaInsets();
@@ -48,7 +71,7 @@ function RoleTabs({ navigation }) {
   }, [navigation]);
 
   const role = user?.role;
-  const bottomInset = Math.max(insets.bottom, 8);
+  const bottomInset = Math.max(insets.bottom, 10);
 
   return (
     <View style={{ flex: 1, backgroundColor: COLORS.bg }}>
@@ -68,54 +91,96 @@ function RoleTabs({ navigation }) {
             backgroundColor: '#ffffff',
             borderTopWidth: 1,
             borderTopColor: COLORS.border,
-            height: 58 + bottomInset,
+            height: 62 + bottomInset,
             paddingBottom: bottomInset,
-            paddingTop: 7,
+            paddingTop: 6,
+            elevation: 8,
+            shadowColor: '#0f172a',
+            shadowOffset: { width: 0, height: -2 },
+            shadowOpacity: 0.06,
+            shadowRadius: 6,
           },
           tabBarLabelStyle: {
             fontSize: 10,
-            fontWeight: '700',
+            fontWeight: '800',
             marginTop: 2,
           },
-          tabBarIcon: ({ color, size, focused }) => {
-            const icons = {
-              HomeTab: focused ? 'grid' : 'grid-outline',
-              ReportTab: focused ? 'add-circle' : 'add-circle-outline',
-              CasesTab: focused ? 'clipboard' : 'clipboard-outline',
-              GarageTab: focused ? 'build' : 'build-outline',
-              ClaimsTab: focused ? 'document-text' : 'document-text-outline',
-              ApprovalsTab: focused ? 'checkmark-done-circle' : 'checkmark-done-circle-outline',
-              ManageTab: focused ? 'layers' : 'layers-outline',
-              ProfileTab: focused ? 'person-circle' : 'person-circle-outline',
-            };
-            return <Ionicons name={icons[route.name] || 'ellipse-outline'} size={size} color={color} />;
+          tabBarIcon: ({ color, focused }) => {
+            const pair = TAB_ICONS[route.name] || ['ellipse', 'ellipse-outline'];
+            return (
+              <View style={[styles.iconPill, focused && styles.iconPillActive]}>
+                <Ionicons name={focused ? pair[0] : pair[1]} size={20} color={color} />
+              </View>
+            );
           },
         })}
       >
+        {/* POLICYHOLDER — 4 Interactive Tabs */}
         {role === ROLES.POLICYHOLDER && (
           <>
-            <Tab.Screen name="HomeTab" component={PolicyholderDashboardScreen} options={{ title: 'Dashboard' }} />
-            <Tab.Screen name="ReportTab" component={ReportAccidentScreen} options={{ title: 'Report' }} />
+            <Tab.Screen name="HomeTab" component={PolicyholderDashboardScreen} options={{ title: 'Overview' }} />
+            <Tab.Screen name="VehiclesTab" component={PolicyholderVehiclesScreen} options={{ title: 'Vehicles' }} />
+            <Tab.Screen name="MyClaimsTab" component={PolicyholderClaimsScreen} options={{ title: 'My Claims' }} />
           </>
         )}
 
+        {/* FIELD ASSESSOR — 4 Interactive Tabs: Overview, Pending, Completed, Profile */}
         {role === ROLES.ASSESSOR && (
-          <Tab.Screen name="CasesTab" component={AssessorDashboardScreen} options={{ title: 'My Cases' }} />
-        )}
-
-        {role === ROLES.GARAGE && (
-          <Tab.Screen name="GarageTab" component={GarageDashboardScreen} options={{ title: 'Requests' }} />
-        )}
-
-        {[ROLES.CLAIMS_OFFICER, ROLES.CLAIMS_MANAGER, ROLES.ADMIN].includes(role) && (
           <>
-            <Tab.Screen name="HomeTab" component={SystemDashboardScreen} options={{ title: 'Dashboard' }} />
-            <Tab.Screen name="ClaimsTab" component={ClaimsQueueScreen} options={{ title: 'Claims' }} />
+            <Tab.Screen name="OverviewTab" component={AssessorOverviewScreen} options={{ title: 'Overview' }} />
+            <Tab.Screen
+              name="PendingTab"
+              component={AssessorCasesListScreen}
+              initialParams={{ mode: 'PENDING' }}
+              options={{ title: 'Pending' }}
+            />
+            <Tab.Screen
+              name="CompletedTab"
+              component={AssessorCasesListScreen}
+              initialParams={{ mode: 'COMPLETED' }}
+              options={{ title: 'Completed' }}
+            />
           </>
         )}
 
+        {/* APPROVED GARAGE — 4 Interactive Tabs: Overview, Pending, Awarded, Profile */}
+        {role === ROLES.GARAGE && (
+          <>
+            <Tab.Screen name="OverviewTab" component={GarageOverviewScreen} options={{ title: 'Overview' }} />
+            <Tab.Screen
+              name="GaragePendingTab"
+              component={GarageRequestsListScreen}
+              initialParams={{ mode: 'PENDING' }}
+              options={{ title: 'Pending' }}
+            />
+            <Tab.Screen
+              name="GarageAwardedTab"
+              component={GarageRequestsListScreen}
+              initialParams={{ mode: 'AWARDED' }}
+              options={{ title: 'Awarded' }}
+            />
+          </>
+        )}
+
+        {/* CLAIMS OFFICER — 4 Interactive Tabs: Overview, Pending, All Claims, Profile */}
+        {role === ROLES.CLAIMS_OFFICER && (
+          <>
+            <Tab.Screen name="HomeTab" component={SystemDashboardScreen} options={{ title: 'Overview' }} />
+            <Tab.Screen
+              name="OfficerPendingTab"
+              component={ClaimsQueueScreen}
+              initialParams={{ initialFilter: 'ASSESSMENT_SUBMITTED', title: 'Pending Review' }}
+              options={{ title: 'Pending' }}
+            />
+            <Tab.Screen name="ClaimsTab" component={ClaimsQueueScreen} options={{ title: 'All Claims' }} />
+          </>
+        )}
+
+        {/* CLAIMS MANAGER & ADMIN — 5 Interactive Tabs */}
         {[ROLES.CLAIMS_MANAGER, ROLES.ADMIN].includes(role) && (
           <>
+            <Tab.Screen name="HomeTab" component={SystemDashboardScreen} options={{ title: 'Overview' }} />
+            <Tab.Screen name="ClaimsTab" component={ClaimsQueueScreen} options={{ title: 'Claims' }} />
             <Tab.Screen name="ApprovalsTab" component={PendingApprovalsScreen} options={{ title: 'Approvals' }} />
             <Tab.Screen name="ManageTab" component={AdminDirectoryScreen} options={{ title: 'Manage' }} />
           </>
@@ -156,3 +221,14 @@ export default function RootNavigator() {
     </NavigationContainer>
   );
 }
+
+const styles = StyleSheet.create({
+  iconPill: {
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+    borderRadius: RADIUS.full,
+  },
+  iconPillActive: {
+    backgroundColor: COLORS.primarySoft,
+  },
+});
