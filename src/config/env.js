@@ -12,11 +12,13 @@ export const WEB_BASE_URL =
   extra.webBaseUrl ||
   'https://claim.dsrzone.com';
 
-export const GOOGLE_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID || extra.googleClientId || '';
-export const GOOGLE_ANDROID_CLIENT_ID =
-  process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID || extra.googleAndroidClientId || '';
-export const GOOGLE_IOS_CLIENT_ID =
-  process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || extra.googleIosClientId || '';
+export const GOOGLE_CLIENT_ID = (process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID || extra.googleClientId || '').trim();
+export const GOOGLE_ANDROID_CLIENT_ID = (
+  process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID || extra.googleAndroidClientId || ''
+).trim();
+export const GOOGLE_IOS_CLIENT_ID = (
+  process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || extra.googleIosClientId || ''
+).trim();
 
 export const API_ORIGIN = API_BASE_URL.replace(/\/api\/v1\/?$/, '');
 
