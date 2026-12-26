@@ -333,20 +333,43 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
         <>
           <AiAssistantCard claimId={claimId} mode="damage" />
           <Card title="Submitted Assessment Report" subtitle="Field inspection completed">
-          <InfoRow label="1. Accident Type" value={claim.assessorReport.accidentType} />
-          <InfoRow label="2. Weather / Road" value={claim.assessorReport.weatherCondition} />
-          <InfoRow label="3. Damage Severity" value={claim.assessorReport.damageSeverity} />
-          <InfoRow label="4. Est. Repair Cost" value={formatRs(claim.assessorReport.estimatedRepairCost)} />
-          <InfoRow label="5. Recommendation" value={claim.assessorReport.recommendation} />
-          <InfoRow label="6. Driver Name" value={claim.assessorReport.driverName} />
-          <InfoRow label="7. Police Report No" value={claim.assessorReport.policeReportNo} />
-          <InfoRow label="8. Damaged Parts" value={claim.assessorReport.damagedParts} />
-          <InfoRow label="9. Findings" value={claim.assessorReport.damageDescription} />
-          <InfoRow label="10. Assessor Notes" value={claim.assessorReport.notes} />
-        </Card>
+            <InfoRow label="1. Accident Type" value={claim.assessorReport.accidentType} />
+            <InfoRow label="2. Weather / Road" value={claim.assessorReport.weatherCondition} />
+            <InfoRow label="3. Damage Severity" value={claim.assessorReport.damageSeverity} />
+            <InfoRow label="4. Est. Repair Cost" value={formatRs(claim.assessorReport.estimatedRepairCost)} />
+            <InfoRow label="5. Recommendation" value={claim.assessorReport.recommendation} />
+            <InfoRow label="6. Driver Name" value={claim.assessorReport.driverName} />
+            <InfoRow label="7. Police Report No" value={claim.assessorReport.policeReportNo} />
+            <InfoRow label="8. Damaged Parts" value={claim.assessorReport.damagedParts} />
+            <InfoRow label="9. Findings" value={claim.assessorReport.damageDescription} />
+            <InfoRow label="10. Assessor Notes" value={claim.assessorReport.notes} />
+          </Card>
         </>
       ) : (
         <>
+          {/* Always-Visible PDPA-Safe AI Damage Inspector right above the 4-step wizard */}
+          <AiAssistantCard
+            claimId={claimId}
+            mode="damage"
+            onBeforeAnalyze={uploadPendingPhotos}
+            onApplyDamage={(ai) => {
+              setForm((prev) => ({
+                ...prev,
+                vehicleDrivable: ai.vehicleDrivable ?? prev.vehicleDrivable,
+                damageSeverity: ai.damageSeverity || prev.damageSeverity,
+                estimatedRepairCost: ai.suggestedEstimateRs ? String(ai.suggestedEstimateRs) : prev.estimatedRepairCost,
+                recommendation: ai.recommendation || prev.recommendation,
+                damagedParts: ai.damagedParts || prev.damagedParts,
+                damageDescription: ai.findingsSummary || prev.damageDescription,
+              }));
+              setActiveStep(4);
+              Alert.alert(
+                'AI Auto-Fill Complete',
+                'Damage severity, Rs. estimate, damaged parts & findings were filled into Step 4. Please review & submit!'
+              );
+            }}
+          />
+
           {/* Numbered 4-Step Interactive Wizard Bar */}
           <View style={[styles.stepperCard, SHADOW.card]}>
             <View style={styles.stepCirclesRow}>
@@ -529,12 +552,12 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
             </Card>
           )}
 
-          {/* STEP 4: PHOTOS FIRST -> AI AUTO-FILL -> DAMAGE & COST */}
+          {/* STEP 4: PHOTOS -> DAMAGE & COST */}
           {activeStep === 4 && (
             <>
               <Card
                 title="4.1 Capture On-Site Damage Photos"
-                subtitle="Take or pick fresh damage photos first — AI will automatically upload & analyze them before filling the form"
+                subtitle="Take or pick fresh site photos — tap Re-Run AI above anytime to include them"
               >
                 <PhotoPickerField
                   photos={photos}
@@ -542,23 +565,6 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
                   label="On-Site Inspection Photos (JPG, PNG, WEBP • max 10 MB)"
                 />
               </Card>
-
-              <AiAssistantCard
-                claimId={claimId}
-                mode="damage"
-                onBeforeAnalyze={uploadPendingPhotos}
-                onApplyDamage={(ai) => {
-                  setForm((prev) => ({
-                    ...prev,
-                    damageSeverity: ai.damageSeverity || prev.damageSeverity,
-                    estimatedRepairCost: ai.suggestedEstimateRs ? String(ai.suggestedEstimateRs) : prev.estimatedRepairCost,
-                    recommendation: ai.recommendation || prev.recommendation,
-                    damagedParts: ai.damagedParts || prev.damagedParts,
-                    damageDescription: ai.findingsSummary || prev.damageDescription,
-                  }));
-                  Alert.alert('AI Findings Applied', 'Damage severity, Rs. estimate, parts & findings have been auto-filled. Please review & submit.');
-                }}
-              />
 
               <Card title="4.2 Damage Assessment & Cost Estimate" subtitle="Review or edit AI-filled severity, repair estimate (Rs.), and findings">
                 <SelectPicker
