@@ -66,6 +66,7 @@ function RoleTabs({ navigation }) {
   const [unread, setUnread] = useState(0);
   const seenIdsRef = useRef(new Set());
   const initializedRef = useRef(false);
+  const lastUnreadRef = useRef(-1);
 
   useEffect(() => {
     let active = true;
@@ -79,13 +80,21 @@ function RoleTabs({ navigation }) {
       }
     });
 
-    const syncNotifications = async () => {
+    const syncNotifications = async (forceFull = false) => {
       try {
+        // Lightweight indexed COUNT(*) check first — avoids loading full notification list every cycle
+        const count = await notificationApi.unreadCount();
+        if (!active) return;
+        setUnread(count || 0);
+
+        if (!forceFull && initializedRef.current && count <= lastUnreadRef.current) {
+          lastUnreadRef.current = count;
+          return;
+        }
+        lastUnreadRef.current = count;
+
         const list = await notificationApi.list();
         if (!active || !Array.isArray(list)) return;
-
-        const unreadList = list.filter((n) => !n.isRead);
-        setUnread(unreadList.length);
 
         if (!initializedRef.current) {
           list.forEach((n) => seenIdsRef.current.add(n.id));
@@ -93,6 +102,7 @@ function RoleTabs({ navigation }) {
           return;
         }
 
+        const unreadList = list.filter((n) => !n.isRead);
         const fresh = unreadList.filter((n) => !seenIdsRef.current.has(n.id));
         for (const item of fresh.slice(0, 3)) {
           seenIdsRef.current.add(item.id);
@@ -108,11 +118,11 @@ function RoleTabs({ navigation }) {
       }
     };
 
-    syncNotifications();
-    const interval = setInterval(syncNotifications, 15000);
-    const unsubFocus = navigation.addListener('focus', syncNotifications);
+    syncNotifications(true);
+    const interval = setInterval(() => syncNotifications(false), 25000);
+    const unsubFocus = navigation.addListener('focus', () => syncNotifications(false));
     const appStateSub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') syncNotifications();
+      if (state === 'active') syncNotifications(false);
     });
 
     return () => {

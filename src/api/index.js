@@ -110,9 +110,9 @@ export const reportApi = {
 };
 
 export const aiApi = {
-  analyzeDamage: (claimId) => api.post(`/ai/claims/${claimId}/damage-analysis`).then((r) => r.data.data),
-  auditFraud: (claimId) => api.post(`/ai/claims/${claimId}/fraud-audit`).then((r) => r.data.data),
-  auditQuotes: (claimId) => api.post(`/ai/claims/${claimId}/quote-audit`).then((r) => r.data.data),
+  analyzeDamage: (claimId) => api.post(`/ai/claims/${claimId}/damage-analysis`, null, { timeout: 45000 }).then((r) => r.data.data),
+  auditFraud: (claimId) => api.post(`/ai/claims/${claimId}/fraud-audit`, null, { timeout: 45000 }).then((r) => r.data.data),
+  auditQuotes: (claimId) => api.post(`/ai/claims/${claimId}/quote-audit`, null, { timeout: 45000 }).then((r) => r.data.data),
 };
 
 export const adminApi = {
