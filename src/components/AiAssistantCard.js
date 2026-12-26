@@ -7,7 +7,12 @@ import { Button } from './UI';
 import { COLORS, RADIUS, SHADOW } from '../theme/tokens';
 import { formatRs } from '../utils/constants';
 
-export default function AiAssistantCard({ claimId, mode = 'damage', onApplyDamage = null }) {
+export default function AiAssistantCard({
+  claimId,
+  mode = 'damage',
+  onBeforeAnalyze = null,
+  onApplyDamage = null,
+}) {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
 
@@ -32,6 +37,9 @@ export default function AiAssistantCard({ claimId, mode = 'damage', onApplyDamag
   const handleRun = async () => {
     setLoading(true);
     try {
+      if (onBeforeAnalyze) {
+        await onBeforeAnalyze();
+      }
       const data =
         mode === 'damage'
           ? await aiApi.analyzeDamage(claimId)
