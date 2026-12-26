@@ -24,6 +24,7 @@ import ForgotPasswordScreen from '../screens/auth/ForgotPasswordScreen';
 import NotificationsScreen from '../screens/common/NotificationsScreen';
 import ProfileScreen from '../screens/common/ProfileScreen';
 import ClaimDetailScreen from '../screens/common/ClaimDetailScreen';
+import WebPortalOnlyScreen from '../screens/common/WebPortalOnlyScreen';
 
 import PolicyholderDashboardScreen from '../screens/policyholder/PolicyholderDashboardScreen';
 import PolicyholderVehiclesScreen from '../screens/policyholder/PolicyholderVehiclesScreen';
@@ -38,10 +39,7 @@ import GarageOverviewScreen from '../screens/garage/GarageOverviewScreen';
 import GarageRequestsListScreen from '../screens/garage/GarageRequestsListScreen';
 import GarageEstimateFormScreen from '../screens/garage/GarageEstimateFormScreen';
 
-import SystemDashboardScreen from '../screens/staff/SystemDashboardScreen';
-import ClaimsQueueScreen from '../screens/staff/ClaimsQueueScreen';
-import PendingApprovalsScreen from '../screens/staff/PendingApprovalsScreen';
-import AdminDirectoryScreen from '../screens/staff/AdminDirectoryScreen';
+const MOBILE_ROLES = [ROLES.POLICYHOLDER, ROLES.ASSESSOR, ROLES.GARAGE];
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -221,30 +219,6 @@ function RoleTabs({ navigation }) {
           </>
         )}
 
-        {/* CLAIMS OFFICER — 4 Interactive Tabs: Overview, Pending, All Claims, Profile */}
-        {role === ROLES.CLAIMS_OFFICER && (
-          <>
-            <Tab.Screen name="HomeTab" component={SystemDashboardScreen} options={{ title: 'Overview' }} />
-            <Tab.Screen
-              name="OfficerPendingTab"
-              component={ClaimsQueueScreen}
-              initialParams={{ initialFilter: 'ASSESSMENT_SUBMITTED', title: 'Pending Review' }}
-              options={{ title: 'Pending' }}
-            />
-            <Tab.Screen name="ClaimsTab" component={ClaimsQueueScreen} options={{ title: 'All Claims' }} />
-          </>
-        )}
-
-        {/* CLAIMS MANAGER & ADMIN — 5 Interactive Tabs */}
-        {[ROLES.CLAIMS_MANAGER, ROLES.ADMIN].includes(role) && (
-          <>
-            <Tab.Screen name="HomeTab" component={SystemDashboardScreen} options={{ title: 'Overview' }} />
-            <Tab.Screen name="ClaimsTab" component={ClaimsQueueScreen} options={{ title: 'Claims' }} />
-            <Tab.Screen name="ApprovalsTab" component={PendingApprovalsScreen} options={{ title: 'Approvals' }} />
-            <Tab.Screen name="ManageTab" component={AdminDirectoryScreen} options={{ title: 'Manage' }} />
-          </>
-        )}
-
         <Tab.Screen name="ProfileTab" component={ProfileScreen} options={{ title: 'Profile' }} />
       </Tab.Navigator>
     </View>
@@ -267,6 +241,8 @@ export default function RootNavigator() {
             <Stack.Screen name="Register" component={RegisterScreen} />
             <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
           </>
+        ) : !MOBILE_ROLES.includes(user.role) ? (
+          <Stack.Screen name="WebPortalOnly" component={WebPortalOnlyScreen} />
         ) : (
           <>
             <Stack.Screen name="MainTabs" component={RoleTabs} />

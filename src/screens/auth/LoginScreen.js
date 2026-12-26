@@ -32,8 +32,8 @@ export default function LoginScreen({ navigation }) {
 
   return (
     <AuthShell
-      title="Sign In to Portal"
-      subtitle="Access your Policyholder, Assessor, Garage, Officer, Manager, or Admin workspace"
+      title="Sign In to ClaimEase"
+      subtitle="Mobile portal for Policyholders, Field Assessors & Approved Garages"
     >
       <InputField
         label="Email Address"
