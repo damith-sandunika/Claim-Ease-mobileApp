@@ -111,6 +111,24 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
   const [activeStep, setActiveStep] = useState(1);
   const [showSummary, setShowSummary] = useState(false);
   const [photos, setPhotos] = useState([]);
+  const [uploadedUris, setUploadedUris] = useState([]);
+
+  const uploadPendingPhotos = async () => {
+    const pending = photos.filter((p) => !uploadedUris.includes(p.uri));
+    if (pending.length === 0) return;
+    const newlyUploaded = [];
+    for (const asset of pending) {
+      try {
+        await claimApi.uploadDocument(claimId, asset, 'ASSESSOR_PHOTO');
+        newlyUploaded.push(asset.uri);
+      } catch {
+        // continue with remaining photos
+      }
+    }
+    if (newlyUploaded.length > 0) {
+      setUploadedUris((prev) => [...prev, ...newlyUploaded]);
+    }
+  };
 
   const [form, setForm] = useState({
     damageSeverity: 'MODERATE',
@@ -168,11 +186,7 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
 
     setSubmitting(true);
     try {
-      if (photos.length > 0) {
-        for (const asset of photos) {
-          await claimApi.uploadDocument(claimId, asset, 'ASSESSOR_PHOTO').catch(() => {});
-        }
-      }
+      await uploadPendingPhotos();
       await claimApi.submitAssessment(claimId, {
         siteVisitTime: new Date().toISOString().slice(0, 19),
         damageSeverity: form.damageSeverity,
@@ -512,12 +526,24 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
             </Card>
           )}
 
-          {/* STEP 4: DAMAGE ASSESSMENT & SUBMIT */}
+          {/* STEP 4: PHOTOS FIRST -> AI AUTO-FILL -> DAMAGE & COST */}
           {activeStep === 4 && (
             <>
+              <Card
+                title="4.1 Capture On-Site Damage Photos"
+                subtitle="Take or pick fresh damage photos first — AI will automatically upload & analyze them before filling the form"
+              >
+                <PhotoPickerField
+                  photos={photos}
+                  onChange={setPhotos}
+                  label="On-Site Inspection Photos (JPG, PNG, WEBP • max 10 MB)"
+                />
+              </Card>
+
               <AiAssistantCard
                 claimId={claimId}
                 mode="damage"
+                onBeforeAnalyze={uploadPendingPhotos}
                 onApplyDamage={(ai) => {
                   setForm((prev) => ({
                     ...prev,
@@ -527,58 +553,54 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
                     damagedParts: ai.damagedParts || prev.damagedParts,
                     damageDescription: ai.findingsSummary || prev.damageDescription,
                   }));
-                  Alert.alert('AI Findings Applied', 'Step 4 fields have been pre-filled. Please review & verify on site before submitting.');
+                  Alert.alert('AI Findings Applied', 'Damage severity, Rs. estimate, parts & findings have been auto-filled. Please review & submit.');
                 }}
               />
-              <Card title="4. Damage Assessment & Cost Estimate" subtitle="Final severity rating, repair estimate (Rs.), and site photos">
-              <SelectPicker
-                label="4.1 Damage Severity"
-                value={form.damageSeverity}
-                options={SEVERITY_OPTIONS}
-                onChange={(v) => set('damageSeverity', v)}
-              />
-              <InputField
-                label="4.2 Estimated Repair Cost (Rs.) *"
-                value={form.estimatedRepairCost}
-                onChangeText={(v) => set('estimatedRepairCost', v)}
-                keyboardType="numeric"
-                placeholder="e.g., 185000"
-                helper="Your independent field estimate in Sri Lankan Rupees"
-              />
-              <SelectPicker
-                label="4.3 Assessor Recommendation"
-                value={form.recommendation}
-                options={RECOMMENDATION_OPTIONS}
-                onChange={(v) => set('recommendation', v)}
-              />
-              <InputField
-                label="4.4 Damaged Parts List"
-                value={form.damagedParts}
-                onChangeText={(v) => set('damagedParts', v)}
-                placeholder="Front bumper, left headlamp, radiator grille..."
-              />
-              <InputField
-                label="4.5 Detailed Inspection Findings *"
-                value={form.damageDescription}
-                onChangeText={(v) => set('damageDescription', v)}
-                multiline
-                numberOfLines={3}
-                placeholder="Summarize physical inspection findings and damage consistency..."
-              />
-              <PhotoPickerField
-                photos={photos}
-                onChange={setPhotos}
-                label="4.6 On-Site Inspection Photos (JPG, PNG, WEBP • max 10 MB)"
-              />
-              <InputField
-                label="4.7 Additional Assessor Notes (Optional)"
-                value={form.notes}
-                onChangeText={(v) => set('notes', v)}
-                multiline
-                numberOfLines={2}
-                placeholder="Any extra observations for the Claims Officer..."
-              />
-            </Card>
+
+              <Card title="4.2 Damage Assessment & Cost Estimate" subtitle="Review or edit AI-filled severity, repair estimate (Rs.), and findings">
+                <SelectPicker
+                  label="4.2a Damage Severity"
+                  value={form.damageSeverity}
+                  options={SEVERITY_OPTIONS}
+                  onChange={(v) => set('damageSeverity', v)}
+                />
+                <InputField
+                  label="4.2b Estimated Repair Cost (Rs.) *"
+                  value={form.estimatedRepairCost}
+                  onChangeText={(v) => set('estimatedRepairCost', v)}
+                  keyboardType="numeric"
+                  placeholder="e.g., 185000"
+                  helper="Your independent field estimate in Sri Lankan Rupees"
+                />
+                <SelectPicker
+                  label="4.2c Assessor Recommendation"
+                  value={form.recommendation}
+                  options={RECOMMENDATION_OPTIONS}
+                  onChange={(v) => set('recommendation', v)}
+                />
+                <InputField
+                  label="4.2d Damaged Parts List"
+                  value={form.damagedParts}
+                  onChangeText={(v) => set('damagedParts', v)}
+                  placeholder="Front bumper, left headlamp, radiator grille..."
+                />
+                <InputField
+                  label="4.2e Detailed Inspection Findings *"
+                  value={form.damageDescription}
+                  onChangeText={(v) => set('damageDescription', v)}
+                  multiline
+                  numberOfLines={3}
+                  placeholder="Summarize physical inspection findings and damage consistency..."
+                />
+                <InputField
+                  label="4.2f Additional Assessor Notes (Optional)"
+                  value={form.notes}
+                  onChangeText={(v) => set('notes', v)}
+                  multiline
+                  numberOfLines={2}
+                  placeholder="Any extra observations for the Claims Officer..."
+                />
+              </Card>
             </>
           )}
 
