@@ -201,11 +201,13 @@ export default function ClaimDetailScreen({ route, navigation }) {
         </>
       )}
 
-      {/* STEP 2: ASSESSOR INSPECTION */}
+      {/* STEP 2: FIELD OFFICER INSPECTION */}
       {step === 'assessor' && (
         <>
-          {isStaff && <AiAssistantCard claimId={claimId} mode="damage" />}
-          <Card title="Assigned Field Assessor">
+          {isStaff && (claim.documents || []).length > 0 && (
+            <AiAssistantCard claimId={claimId} mode="damage" />
+          )}
+          <Card title="Assigned Field Officer">
             <InfoRow label="Assessor" value={claim.assignedAssessorName || 'Not assigned'} />
             <InfoRow label="District" value={claim.assignedAssessorDistrict || '—'} />
             {isStaff && assessors.length > 0 && !claim.assessorReport && (
@@ -256,7 +258,9 @@ export default function ClaimDetailScreen({ route, navigation }) {
       {/* STEP 3: GARAGE ESTIMATES */}
       {step === 'estimates' && (
         <>
-          {isStaff && <AiAssistantCard claimId={claimId} mode="quotes" />}
+          {isStaff && (claim.estimates || []).some((e) => e.totalAmount != null) && (
+            <AiAssistantCard claimId={claimId} mode="quotes" />
+          )}
           <Card title={`Garage Quotes (${claim.estimates?.length || 0})`}>
             {(claim.estimates || []).length === 0 ? (
               <Text style={styles.smallMuted}>No approved garages have been invited yet.</Text>
@@ -344,7 +348,12 @@ export default function ClaimDetailScreen({ route, navigation }) {
       {/* STEP 4: APPROVAL & RISK */}
       {step === 'approval' && (
         <>
-          {isStaff && <AiAssistantCard claimId={claimId} mode="fraud" />}
+          {isStaff &&
+            ((claim.approvals || []).length > 0 ||
+              claim.status === 'PENDING_APPROVAL' ||
+              claim.suspiciousStatus === 'FLAGGED') && (
+              <AiAssistantCard claimId={claimId} mode="fraud" />
+            )}
           <Card title="Approval Status">
             <InfoRow label="Recommended Amount" value={claim.recommendedAmount ? formatRs(claim.recommendedAmount) : '—'} />
             <InfoRow label="Approved Amount" value={claim.approvedAmount ? formatRs(claim.approvedAmount) : '—'} />
