@@ -24,6 +24,13 @@ export const API_ORIGIN = API_BASE_URL.replace(/\/api\/v1\/?$/, '');
 
 export function resolveFileUrl(url) {
   if (!url) return null;
-  if (url.startsWith('http://') || url.startsWith('https://')) return url;
-  return `${API_ORIGIN}${url.startsWith('/') ? '' : '/'}${url}`;
+  const trimmed = String(url).trim();
+  if (!trimmed || trimmed === 'null' || trimmed === 'undefined') return null;
+  // If a local /uploads/ file was saved with the Web frontend or localhost host, rewrite to live Backend origin
+  const uploadsIdx = trimmed.indexOf('/uploads/');
+  if (uploadsIdx >= 0 && !trimmed.startsWith(API_ORIGIN)) {
+    return `${API_ORIGIN}${trimmed.substring(uploadsIdx)}`;
+  }
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) return trimmed;
+  return `${API_ORIGIN}${trimmed.startsWith('/') ? '' : '/'}${trimmed}`;
 }
