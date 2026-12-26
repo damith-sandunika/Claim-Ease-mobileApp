@@ -1,24 +1,70 @@
 {
   "expo": {
-    "name": "Claim-Ease-MobileApp",
-    "slug": "Claim-Ease-MobileApp",
+    "name": "ClaimEase",
+    "slug": "claimease-mobile",
+    "scheme": "claimease",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "ios": {
-      "supportsTablet": true
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#032b56"
     },
-    "android": {
-      "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "lk.claimease.mobile",
+      "infoPlist": {
+        "NSCameraUsageDescription": "ClaimEase uses the camera to capture accident scene and vehicle damage photos.",
+        "NSPhotoLibraryUsageDescription": "ClaimEase accesses your photo library to attach accident photos and repair invoices.",
+        "NSLocationWhenInUseUsageDescription": "ClaimEase uses your GPS location to pin the accident site and dispatch the nearest assessor."
       }
     },
+    "android": {
+      "package": "lk.claimease.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#032b56",
+        "foregroundImage": "./assets/adaptive-icon.png"
+      },
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "CAMERA",
+        "READ_MEDIA_IMAGES",
+        "POST_NOTIFICATIONS",
+        "VIBRATE"
+      ]
+    },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/icon.png"
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#032b56"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow ClaimEase to upload accident photos and repair documents.",
+          "cameraPermission": "Allow ClaimEase to capture accident scene photos."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow ClaimEase to capture your GPS location for accident reporting and assessor dispatch."
+        }
+      ]
+    ],
+    "extra": {
+      "apiBaseUrl": "https://claimease-rg-ggb0c8fwapfhf3bs.centralindia-01.azurewebsites.net/api/v1",
+      "webBaseUrl": "https://claim.dsrzone.com"
     }
   }
 }
