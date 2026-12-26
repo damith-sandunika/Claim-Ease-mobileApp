@@ -330,7 +330,9 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
       </View>
 
       {alreadySubmitted ? (
-        <Card title="Submitted Assessment Report" subtitle="Field inspection completed">
+        <>
+          <AiAssistantCard claimId={claimId} mode="damage" />
+          <Card title="Submitted Assessment Report" subtitle="Field inspection completed">
           <InfoRow label="1. Accident Type" value={claim.assessorReport.accidentType} />
           <InfoRow label="2. Weather / Road" value={claim.assessorReport.weatherCondition} />
           <InfoRow label="3. Damage Severity" value={claim.assessorReport.damageSeverity} />
@@ -342,6 +344,7 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
           <InfoRow label="9. Findings" value={claim.assessorReport.damageDescription} />
           <InfoRow label="10. Assessor Notes" value={claim.assessorReport.notes} />
         </Card>
+        </>
       ) : (
         <>
           {/* Numbered 4-Step Interactive Wizard Bar */}
