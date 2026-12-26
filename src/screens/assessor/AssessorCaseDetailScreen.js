@@ -16,6 +16,7 @@ import { getErrorMessage } from '../../api/axiosInstance';
 import { resolveFileUrl } from '../../config/env';
 import ScreenLayout from '../../components/ScreenLayout';
 import PhotoPickerField from '../../components/PhotoPickerField';
+import AiAssistantCard from '../../components/AiAssistantCard';
 import {
   Button,
   Card,
@@ -513,7 +514,23 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
 
           {/* STEP 4: DAMAGE ASSESSMENT & SUBMIT */}
           {activeStep === 4 && (
-            <Card title="4. Damage Assessment & Cost Estimate" subtitle="Final severity rating, repair estimate (Rs.), and site photos">
+            <>
+              <AiAssistantCard
+                claimId={claimId}
+                mode="damage"
+                onApplyDamage={(ai) => {
+                  setForm((prev) => ({
+                    ...prev,
+                    damageSeverity: ai.damageSeverity || prev.damageSeverity,
+                    estimatedRepairCost: ai.suggestedEstimateRs ? String(ai.suggestedEstimateRs) : prev.estimatedRepairCost,
+                    recommendation: ai.recommendation || prev.recommendation,
+                    damagedParts: ai.damagedParts || prev.damagedParts,
+                    damageDescription: ai.findingsSummary || prev.damageDescription,
+                  }));
+                  Alert.alert('AI Findings Applied', 'Step 4 fields have been pre-filled. Please review & verify on site before submitting.');
+                }}
+              />
+              <Card title="4. Damage Assessment & Cost Estimate" subtitle="Final severity rating, repair estimate (Rs.), and site photos">
               <SelectPicker
                 label="4.1 Damage Severity"
                 value={form.damageSeverity}
@@ -562,6 +579,7 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
                 placeholder="Any extra observations for the Claims Officer..."
               />
             </Card>
+            </>
           )}
 
           {/* Bottom Step Navigation Controls */}

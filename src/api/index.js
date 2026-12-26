@@ -109,6 +109,12 @@ export const reportApi = {
   summary: (params) => api.get('/reports/summary', { params }).then((r) => r.data.data),
 };
 
+export const aiApi = {
+  analyzeDamage: (claimId) => api.post(`/ai/claims/${claimId}/damage-analysis`).then((r) => r.data.data),
+  auditFraud: (claimId) => api.post(`/ai/claims/${claimId}/fraud-audit`).then((r) => r.data.data),
+  auditQuotes: (claimId) => api.post(`/ai/claims/${claimId}/quote-audit`).then((r) => r.data.data),
+};
+
 export const adminApi = {
   listStaff: () => api.get('/admin/users/staff').then((r) => r.data.data),
   listPolicyholders: () => api.get('/admin/users/policyholders').then((r) => r.data.data),

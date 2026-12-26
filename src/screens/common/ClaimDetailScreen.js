@@ -22,6 +22,7 @@ import { getErrorMessage } from '../../api/axiosInstance';
 import { resolveFileUrl } from '../../config/env';
 import { useAuth } from '../../context/AuthContext';
 import ScreenLayout from '../../components/ScreenLayout';
+import AiAssistantCard from '../../components/AiAssistantCard';
 import { Button, Card, ChipSelector, InfoRow, InputField, LoadingView, StatusBadge } from '../../components/UI';
 import { COLORS, RADIUS, SHADOW } from '../../theme/tokens';
 import {
@@ -254,6 +255,7 @@ export default function ClaimDetailScreen({ route, navigation }) {
       {/* STEP 3: GARAGE ESTIMATES */}
       {step === 'estimates' && (
         <>
+          {isStaff && <AiAssistantCard claimId={claimId} mode="quotes" />}
           <Card title={`Garage Quotes (${claim.estimates?.length || 0})`}>
             {(claim.estimates || []).length === 0 ? (
               <Text style={styles.smallMuted}>No approved garages have been invited yet.</Text>
@@ -341,6 +343,7 @@ export default function ClaimDetailScreen({ route, navigation }) {
       {/* STEP 4: APPROVAL & RISK */}
       {step === 'approval' && (
         <>
+          {isStaff && <AiAssistantCard claimId={claimId} mode="fraud" />}
           <Card title="Approval Status">
             <InfoRow label="Recommended Amount" value={claim.recommendedAmount ? formatRs(claim.recommendedAmount) : '—'} />
             <InfoRow label="Approved Amount" value={claim.approvedAmount ? formatRs(claim.approvedAmount) : '—'} />
