@@ -204,6 +204,7 @@ export default function ClaimDetailScreen({ route, navigation }) {
       {/* STEP 2: ASSESSOR INSPECTION */}
       {step === 'assessor' && (
         <>
+          {isStaff && <AiAssistantCard claimId={claimId} mode="damage" />}
           <Card title="Assigned Field Assessor">
             <InfoRow label="Assessor" value={claim.assignedAssessorName || 'Not assigned'} />
             <InfoRow label="District" value={claim.assignedAssessorDistrict || '—'} />
