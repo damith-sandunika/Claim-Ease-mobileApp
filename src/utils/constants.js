@@ -9,7 +9,7 @@ export const ROLES = {
 
 export const ROLE_LABELS = {
   POLICYHOLDER: 'Policyholder',
-  ASSESSOR: 'Field Assessor',
+  ASSESSOR: 'Field Officer',
   GARAGE: 'Approved Garage',
   CLAIMS_OFFICER: 'Claims Officer',
   CLAIMS_MANAGER: 'Claims Manager',

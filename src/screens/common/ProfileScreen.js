@@ -1,8 +1,11 @@
-import React from 'react';
-import { Alert, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useState } from 'react';
+import { ActivityIndicator, Alert, Image, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
+import { userApi } from '../../api';
+import { getErrorMessage } from '../../api/axiosInstance';
 import { useAuth } from '../../context/AuthContext';
-import { WEB_BASE_URL } from '../../config/env';
+import { resolveFileUrl, WEB_BASE_URL } from '../../config/env';
 import { setupPushNotifications, showLocalPushBanner } from '../../services/pushNotifications';
 import ScreenLayout from '../../components/ScreenLayout';
 import { Button, Card } from '../../components/UI';
@@ -30,7 +33,35 @@ function ProfileRow({ icon, iconBg, iconColor, label, value, onPress = null }) {
 }
 
 export default function ProfileScreen() {
-  const { user, branding, logout } = useAuth();
+  const { user, branding, logout, updateUserProfile } = useAuth();
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+
+  const handlePickAvatar = async () => {
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        Alert.alert('Permission Required', 'Please grant photo library access to update your profile photo.');
+        return;
+      }
+      const res = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.75,
+      });
+      if (res.canceled || !res.assets?.[0]) return;
+      setUploadingAvatar(true);
+      const updated = await userApi.uploadMyAvatar(res.assets[0]);
+      if (updated) {
+        await updateUserProfile(updated);
+      }
+      Alert.alert('Profile Photo Updated', 'Your new profile image is now active across Mobile and Web.');
+    } catch (err) {
+      Alert.alert('Upload Failed', getErrorMessage(err));
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
 
   const initials = (user?.fullName || 'U')
     .split(' ')
@@ -52,12 +83,28 @@ export default function ProfileScreen() {
       {/* Premium Brand Navy Profile Hero */}
       <View style={[styles.heroCard, SHADOW.header]}>
         <View style={styles.decorCircle} pointerEvents="none" />
-        <View style={styles.avatarRing}>
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={handlePickAvatar}
+          disabled={uploadingAvatar}
+          style={styles.avatarRing}
+        >
           <View style={styles.avatarInner}>
-            <Text style={styles.avatarText}>{initials}</Text>
+            {uploadingAvatar ? (
+              <ActivityIndicator color="#ffffff" />
+            ) : user?.profileImageUrl ? (
+              <Image
+                source={{ uri: resolveFileUrl(user.profileImageUrl) }}
+                style={styles.avatarImg}
+              />
+            ) : (
+              <Text style={styles.avatarText}>{initials}</Text>
+            )}
           </View>
-          <View style={styles.statusDot} />
-        </View>
+          <View style={styles.cameraBadge}>
+            <Ionicons name="camera" size={12} color="#ffffff" />
+          </View>
+        </TouchableOpacity>
 
         <Text style={styles.heroName}>{user?.fullName}</Text>
         <Text style={styles.heroEmail}>{user?.email}</Text>
@@ -220,11 +267,30 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  avatarImg: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 34,
   },
   avatarText: {
     fontSize: 24,
     fontWeight: '800',
     color: COLORS.navy,
+  },
+  cameraBadge: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: COLORS.primary,
+    borderWidth: 2,
+    borderColor: COLORS.navy,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   statusDot: {
     position: 'absolute',
