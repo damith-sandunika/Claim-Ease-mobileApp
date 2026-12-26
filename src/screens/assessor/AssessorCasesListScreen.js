@@ -128,19 +128,26 @@ export default function AssessorCasesListScreen({ navigation, route }) {
             onPress={() => navigation.navigate('AssessorCaseDetail', { claimId: c.id })}
             style={[styles.card, SHADOW.card]}
           >
-            {c.vehicleImageUrl ? (
-              <Image
-                source={{ uri: resolveFileUrl(c.vehicleImageUrl) }}
-                style={{ width: '100%', height: 118, borderRadius: RADIUS.sm, marginBottom: 10, backgroundColor: '#e2e8f0' }}
-                resizeMode="cover"
-              />
-            ) : null}
-            <View style={styles.topRow}>
-              <View style={styles.vehChip}>
-                <Ionicons name="car-outline" size={14} color={COLORS.navy} />
-                <Text style={styles.vehChipText}>{c.vehicleRegNo}</Text>
+            <View style={{ position: 'relative', marginBottom: 10 }}>
+              {c.vehicleImageUrl ? (
+                <Image
+                  source={{ uri: resolveFileUrl(c.vehicleImageUrl) }}
+                  style={{ width: '100%', height: 135, borderRadius: RADIUS.md, backgroundColor: '#e2e8f0' }}
+                  resizeMode="cover"
+                />
+              ) : (
+                <View style={{ width: '100%', height: 96, borderRadius: RADIUS.md, backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                  <Ionicons name="car-sport-outline" size={26} color={COLORS.textSubtle} />
+                  <Text style={{ fontSize: 10, fontWeight: '700', color: COLORS.textMuted }}>No Vehicle Baseline Photo</Text>
+                </View>
+              )}
+              <View style={{ position: 'absolute', top: 8, left: 8, backgroundColor: 'rgba(15,23,42,0.85)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Ionicons name="car-sport" size={12} color="#ffffff" />
+                <Text style={{ color: '#ffffff', fontSize: 11, fontWeight: '800' }}>{c.vehicleRegNo}</Text>
               </View>
-              <StatusBadge status={c.status} />
+              <View style={{ position: 'absolute', top: 8, right: 8 }}>
+                <StatusBadge status={c.status} />
+              </View>
             </View>
 
             <Text style={styles.claimTitle}>{c.claimNumber} • {c.policyholderName}</Text>

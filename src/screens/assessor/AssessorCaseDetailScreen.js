@@ -270,22 +270,114 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
   const alreadySubmitted = Boolean(claim.assessorReport);
   const currentStepMeta = FORM_STEPS.find((s) => s.num === activeStep) || FORM_STEPS[0];
 
+  // Extract cleanly from nested ClaimDetailResponse (policy + policyholder)
+  const policy = claim.policy || {};
+  const holder = claim.policyholder || {};
+  const vehRegNo = policy.vehicleRegNo || claim.vehicleRegNo || 'Unknown Plate';
+  const vehTitle = [policy.vehicleMake, policy.vehicleModel, policy.vehicleYear]
+    .filter(Boolean)
+    .join(' ');
+  const vehColor = policy.vehicleColor || '';
+  const holderName = holder.fullName || claim.policyholderName || 'Policyholder';
+  const holderPhone = holder.phone || claim.policyholderPhone || '';
+  const holderAvatar = holder.profileImageUrl || null;
+  const accidentLat = claim.accidentLat ?? claim.gpsLat;
+  const accidentLng = claim.accidentLng ?? claim.gpsLng;
+  const accidentTime = claim.accidentDate || claim.accidentDateTime || claim.createdAt;
+  const baselineByAngle = policy.baselinePhotosByAngle || {};
+  const baselineUrls = policy.vehiclePhotoUrls || [];
+  const primaryVehiclePhoto =
+    baselineByAngle.FRONT ||
+    baselineUrls[0] ||
+    claim.vehicleImageUrl ||
+    claim.documents?.find((d) => d.fileUrl)?.fileUrl ||
+    null;
+
   return (
     <ScreenLayout
       headerTitle={`${claim.claimNumber} • Inspection`}
-      headerSubtitle={`${claim.vehicleRegNo} • ${claim.district}`}
+      headerSubtitle={`${vehRegNo} • ${claim.district}`}
       onBack={() => navigation.goBack()}
       headerRight={<StatusBadge status={claim.status} />}
       keyboardAvoiding
     >
-      {/* Executive Case Summary Card */}
+      {/* Executive Vehicle Identity & Case Summary Card */}
       <View style={[styles.summaryBox, SHADOW.card]}>
-        <View style={styles.summaryHead}>
-          <View style={styles.vehPill}>
-            <Ionicons name="car-sport" size={14} color={COLORS.navy} />
-            <Text style={styles.vehPillText}>{claim.vehicleRegNo}</Text>
+        {/* Full-Width Vehicle Photo Hero Banner for Instant Field Identification */}
+        <View style={styles.vehHeroWrap}>
+          {primaryVehiclePhoto ? (
+            <Image
+              source={{ uri: resolveFileUrl(primaryVehiclePhoto) }}
+              style={styles.vehHeroImg}
+              resizeMode="cover"
+            />
+          ) : (
+            <View style={styles.vehHeroPlaceholder}>
+              <Ionicons name="car-sport-outline" size={38} color="#94a3b8" />
+              <Text style={styles.vehHeroPlaceholderTxt}>No Policy Vehicle Photo Yet</Text>
+            </View>
+          )}
+          <View style={styles.vehHeroTopOverlay}>
+            <View style={styles.vehPlateBadge}>
+              <Ionicons name="car-sport" size={13} color="#ffffff" />
+              <Text style={styles.vehPlateText}>{vehRegNo}</Text>
+            </View>
+            <View style={styles.claimTagOverlay}>
+              <Text style={styles.claimTagOverlayTxt}>{claim.claimNumber}</Text>
+            </View>
           </View>
-          <Text style={styles.claimPillText}>{claim.claimNumber}</Text>
+          {(vehTitle || vehColor) ? (
+            <View style={styles.vehHeroBottomOverlay}>
+              <Text style={styles.vehHeroModelTxt} numberOfLines={1}>
+                {vehTitle || policy.vehicleType || 'Insured Vehicle'}
+                {vehColor ? ` • ${vehColor}` : ''}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+
+        {/* Policy Original Baseline Angles Strip (if > 1 photo) */}
+        {Object.keys(baselineByAngle).length > 0 && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ marginBottom: 12 }}
+            contentContainerStyle={{ gap: 8 }}
+          >
+            {['FRONT', 'REAR', 'LEFT', 'RIGHT'].map((ang) => {
+              const url = baselineByAngle[ang];
+              if (!url) return null;
+              return (
+                <View key={ang} style={styles.baselineMiniCard}>
+                  <Image
+                    source={{ uri: resolveFileUrl(url) }}
+                    style={styles.baselineMiniImg}
+                    resizeMode="cover"
+                  />
+                  <Text style={styles.baselineMiniTag}>{ang}</Text>
+                </View>
+              );
+            })}
+          </ScrollView>
+        )}
+
+        {/* Policyholder Profile + Expand Details */}
+        <View style={styles.holderRow}>
+          {holderAvatar ? (
+            <Image source={{ uri: resolveFileUrl(holderAvatar) }} style={styles.holderAvatar} />
+          ) : (
+            <View style={styles.holderAvatarFallback}>
+              <Text style={styles.holderAvatarInitial}>
+                {(holderName || 'P').charAt(0).toUpperCase()}
+              </Text>
+            </View>
+          )}
+          <View style={{ flex: 1 }}>
+            <Text style={styles.summaryHolder} numberOfLines={1}>{holderName}</Text>
+            <Text style={styles.holderSub} numberOfLines={1}>
+              {policy.policyNumber ? `${policy.policyNumber} • ` : ''}{holderPhone || 'No phone'}
+            </Text>
+          </View>
           <TouchableOpacity
             activeOpacity={0.75}
             onPress={() => setShowSummary((v) => !v)}
@@ -300,8 +392,6 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
           </TouchableOpacity>
         </View>
 
-        <Text style={styles.summaryHolder}>{claim.policyholderName}</Text>
-
         <View style={styles.summaryMetaRow}>
           <Ionicons name="location-sharp" size={14} color={COLORS.primary} style={{ marginTop: 1 }} />
           <Text style={styles.summaryMetaText} numberOfLines={2}>
@@ -312,28 +402,28 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
         <View style={styles.summaryMetaRow}>
           <Ionicons name="time-outline" size={14} color={COLORS.textMuted} style={{ marginTop: 1 }} />
           <Text style={styles.summaryDateText}>
-            {formatDateTime(claim.accidentDateTime || claim.createdAt)}
+            {formatDateTime(accidentTime)}
           </Text>
         </View>
 
-        {(claim.policyholderPhone || (claim.gpsLat && claim.gpsLng)) && (
+        {(holderPhone || (accidentLat && accidentLng)) && (
           <View style={styles.summaryActions}>
-            {claim.policyholderPhone ? (
+            {holderPhone ? (
               <TouchableOpacity
                 activeOpacity={0.8}
-                onPress={() => Linking.openURL(`tel:${claim.policyholderPhone}`)}
+                onPress={() => Linking.openURL(`tel:${holderPhone}`)}
                 style={styles.callPill}
               >
                 <Ionicons name="call" size={15} color={COLORS.emerald} />
                 <Text style={styles.callPillText}>Call Customer</Text>
               </TouchableOpacity>
             ) : null}
-            {claim.gpsLat && claim.gpsLng ? (
+            {accidentLat && accidentLng ? (
               <TouchableOpacity
                 activeOpacity={0.8}
                 onPress={() =>
                   Linking.openURL(
-                    `https://www.google.com/maps/search/?api=1&query=${claim.gpsLat},${claim.gpsLng}`
+                    `https://www.google.com/maps/search/?api=1&query=${accidentLat},${accidentLng}`
                   )
                 }
                 style={styles.mapPill}
@@ -347,18 +437,19 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
 
         {showSummary && (
           <View style={styles.summaryExtra}>
-            <InfoRow
-              label="Vehicle Model"
-              value={`${claim.vehicleMake || ''} ${claim.vehicleModel || ''}`.trim() || '—'}
-            />
-            <InfoRow label="Customer Phone" value={claim.policyholderPhone} />
+            <InfoRow label="Vehicle Model" value={vehTitle || '—'} />
+            <InfoRow label="Vehicle Color" value={vehColor || '—'} />
+            <InfoRow label="Cover Type" value={policy.coverType || '—'} />
+            <InfoRow label="Customer Phone" value={holderPhone || '—'} />
             <InfoRow label="Incident Note" value={claim.description} />
             {claim.documents?.length > 0 && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }}>
                 {claim.documents.map((doc) => (
                   <View key={doc.id} style={styles.docThumbWrap}>
                     <Image source={{ uri: resolveFileUrl(doc.fileUrl) }} style={styles.docThumb} />
-                    <Text style={styles.docCat} numberOfLines={1}>{doc.category}</Text>
+                    <Text style={styles.docCat} numberOfLines={1}>
+                      {doc.documentCategory || doc.category || 'PHOTO'}
+                    </Text>
                   </View>
                 ))}
               </ScrollView>
@@ -794,7 +885,137 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '800',
     color: COLORS.text,
-    marginBottom: 6,
+  },
+  vehHeroWrap: {
+    width: '100%',
+    height: 175,
+    borderRadius: RADIUS.md,
+    overflow: 'hidden',
+    backgroundColor: '#0f172a',
+    marginBottom: 12,
+    position: 'relative',
+  },
+  vehHeroImg: {
+    width: '100%',
+    height: '100%',
+  },
+  vehHeroPlaceholder: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#f1f5f9',
+    gap: 6,
+  },
+  vehHeroPlaceholderTxt: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#64748b',
+  },
+  vehHeroTopOverlay: {
+    position: 'absolute',
+    top: 10,
+    left: 10,
+    right: 10,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  vehPlateBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(15, 23, 42, 0.85)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: RADIUS.sm,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
+  },
+  vehPlateText: {
+    color: '#ffffff',
+    fontSize: 12,
+    fontWeight: '900',
+    letterSpacing: 0.4,
+  },
+  claimTagOverlay: {
+    backgroundColor: 'rgba(37, 99, 235, 0.92)',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: RADIUS.full,
+  },
+  claimTagOverlayTxt: {
+    color: '#ffffff',
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  vehHeroBottomOverlay: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: 'rgba(15, 23, 42, 0.72)',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  vehHeroModelTxt: {
+    color: '#ffffff',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  baselineMiniCard: {
+    width: 78,
+    borderRadius: RADIUS.sm,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: '#ffffff',
+  },
+  baselineMiniImg: {
+    width: 78,
+    height: 52,
+    backgroundColor: '#e2e8f0',
+  },
+  baselineMiniTag: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: COLORS.navy,
+    textAlign: 'center',
+    paddingVertical: 3,
+    backgroundColor: COLORS.surface,
+  },
+  holderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 10,
+  },
+  holderAvatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: COLORS.primaryBorder,
+    backgroundColor: '#e2e8f0',
+  },
+  holderAvatarFallback: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: COLORS.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.primaryBorder,
+  },
+  holderAvatarInitial: {
+    fontSize: 15,
+    fontWeight: '900',
+    color: COLORS.navy,
+  },
+  holderSub: {
+    fontSize: 11,
+    color: COLORS.textMuted,
+    marginTop: 1,
   },
   angleGrid: {
     flexDirection: 'row',

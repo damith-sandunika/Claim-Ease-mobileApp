@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, FlatList, Image, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useAuth } from '../../context/AuthContext';
 import { notificationApi } from '../../api';
 import { getErrorMessage } from '../../api/axiosInstance';
 import { resolveFileUrl } from '../../config/env';
@@ -11,6 +12,7 @@ import { COLORS, RADIUS, SHADOW } from '../../theme/tokens';
 import { formatDateTime } from '../../utils/constants';
 
 export default function NotificationsScreen({ navigation }) {
+  const { user } = useAuth();
   const insets = useSafeAreaInsets();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -47,7 +49,11 @@ export default function NotificationsScreen({ navigation }) {
       setItems((prev) => prev.map((x) => (x.id === item.id ? { ...x, isRead: true } : x)));
     }
     if (item.claimId) {
-      navigation.navigate('ClaimDetail', { claimId: item.claimId });
+      if (user?.role === 'ASSESSOR') {
+        navigation.navigate('AssessorCaseDetail', { claimId: item.claimId });
+      } else {
+        navigation.navigate('ClaimDetail', { claimId: item.claimId });
+      }
     }
   };
 
@@ -105,7 +111,11 @@ export default function NotificationsScreen({ navigation }) {
                     style={styles.vehThumb}
                     resizeMode="cover"
                   />
-                ) : null}
+                ) : (
+                  <View style={styles.vehThumbPlaceholder}>
+                    <Ionicons name="car-sport-outline" size={22} color={COLORS.primary} />
+                  </View>
+                )}
                 <View style={{ flex: 1 }}>
                   <View style={styles.row}>
                     <Text style={styles.title} numberOfLines={1}>{item.title}</Text>
@@ -139,12 +149,22 @@ const styles = StyleSheet.create({
   },
   cardBodyRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 11 },
   vehThumb: {
-    width: 54,
-    height: 54,
-    borderRadius: RADIUS.sm,
+    width: 60,
+    height: 60,
+    borderRadius: RADIUS.md,
     backgroundColor: '#e2e8f0',
+    borderWidth: 1.5,
+    borderColor: COLORS.primaryBorder,
+  },
+  vehThumbPlaceholder: {
+    width: 60,
+    height: 60,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.primarySoft,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: COLORS.primaryBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   title: { fontSize: 13, fontWeight: '800', color: COLORS.text, flex: 1 },
