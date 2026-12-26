@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Image, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { assessorApi, claimApi } from '../../api';
 import { getErrorMessage } from '../../api/axiosInstance';
+import { resolveFileUrl } from '../../config/env';
 import { useAuth } from '../../context/AuthContext';
 import ScreenLayout from '../../components/ScreenLayout';
 import { Button, Card, EmptyState, LoadingView, StatCard, StatusBadge } from '../../components/UI';
@@ -38,7 +39,7 @@ export default function AssessorOverviewScreen({ navigation }) {
     return unsub;
   }, [load, navigation]);
 
-  if (loading) return <LoadingView text="Loading assessor overview..." />;
+  if (loading) return <LoadingView text="Loading Field Officer overview..." />;
 
   const pending = claims.filter((c) => ['REPORTED', 'ASSESSOR_ASSIGNED'].includes(c.status));
   const completed = claims.filter((c) => !['REPORTED', 'ASSESSOR_ASSIGNED'].includes(c.status));
@@ -58,9 +59,9 @@ export default function AssessorOverviewScreen({ navigation }) {
       <View style={[styles.heroCard, SHADOW.header]}>
         <View style={styles.heroTop}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.heroEyebrow}>FIELD ASSESSOR OVERVIEW</Text>
+            <Text style={styles.heroEyebrow}>FIELD OFFICER OVERVIEW</Text>
             <Text style={styles.heroName} numberOfLines={1}>
-              {user?.fullName || 'Field Assessor'}
+              {user?.fullName || 'Field Officer'}
             </Text>
             <View style={styles.heroMetaRow}>
               <Ionicons name="location-outline" size={13} color="#93c5fd" />
@@ -143,6 +144,13 @@ export default function AssessorOverviewScreen({ navigation }) {
       >
         {nextCase ? (
           <View style={styles.spotlightBox}>
+            {nextCase.vehicleImageUrl ? (
+              <Image
+                source={{ uri: resolveFileUrl(nextCase.vehicleImageUrl) }}
+                style={{ width: '100%', height: 120, borderRadius: RADIUS.md, marginBottom: 10, backgroundColor: '#e2e8f0' }}
+                resizeMode="cover"
+              />
+            ) : null}
             <View style={styles.spotTop}>
               <View style={styles.vehBadge}>
                 <Ionicons name="car-sport" size={15} color={COLORS.navy} />

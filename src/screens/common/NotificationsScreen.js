@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, FlatList, Image, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { notificationApi } from '../../api';
 import { getErrorMessage } from '../../api/axiosInstance';
+import { resolveFileUrl } from '../../config/env';
 import { StackHeader } from '../../components/ScreenLayout';
 import { Button, EmptyState, LoadingView } from '../../components/UI';
 import { COLORS, RADIUS, SHADOW } from '../../theme/tokens';
@@ -97,14 +98,25 @@ export default function NotificationsScreen({ navigation }) {
                 !item.isRead && { borderLeftWidth: 3, borderLeftColor: COLORS.primary, backgroundColor: '#f8fbff' },
               ]}
             >
-              <View style={styles.row}>
-                <Text style={styles.title} numberOfLines={1}>{item.title}</Text>
-                {!item.isRead && <View style={styles.unreadDot} />}
-              </View>
-              <Text style={styles.msg}>{item.message}</Text>
-              <View style={styles.metaRow}>
-                <Text style={styles.metaText}>{item.claimNumber || 'System'}</Text>
-                <Text style={styles.metaText}>{formatDateTime(item.createdAt)}</Text>
+              <View style={styles.cardBodyRow}>
+                {item.vehicleImageUrl ? (
+                  <Image
+                    source={{ uri: resolveFileUrl(item.vehicleImageUrl) }}
+                    style={styles.vehThumb}
+                    resizeMode="cover"
+                  />
+                ) : null}
+                <View style={{ flex: 1 }}>
+                  <View style={styles.row}>
+                    <Text style={styles.title} numberOfLines={1}>{item.title}</Text>
+                    {!item.isRead && <View style={styles.unreadDot} />}
+                  </View>
+                  <Text style={styles.msg}>{item.message}</Text>
+                  <View style={styles.metaRow}>
+                    <Text style={styles.metaText}>{item.claimNumber || 'System'}</Text>
+                    <Text style={styles.metaText}>{formatDateTime(item.createdAt)}</Text>
+                  </View>
+                </View>
               </View>
             </TouchableOpacity>
           )}
@@ -124,6 +136,15 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     padding: 14,
     marginBottom: 10,
+  },
+  cardBodyRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 11 },
+  vehThumb: {
+    width: 54,
+    height: 54,
+    borderRadius: RADIUS.sm,
+    backgroundColor: '#e2e8f0',
+    borderWidth: 1,
+    borderColor: COLORS.border,
   },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   title: { fontSize: 13, fontWeight: '800', color: COLORS.text, flex: 1 },

@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
 import { claimApi } from '../../api';
 import { getErrorMessage } from '../../api/axiosInstance';
 import { resolveFileUrl } from '../../config/env';
@@ -71,7 +72,14 @@ const FORM_STEPS = [
   { num: 1, title: 'Vehicle & Site', sub: 'Accident type, road & odometer' },
   { num: 2, title: 'Driver & Docs', sub: 'Driver license & CR verification' },
   { num: 3, title: 'Police & 3rd Party', sub: 'Police CIB, injuries & 3rd party' },
-  { num: 4, title: 'Damage & Cost', sub: 'Severity, Rs. estimate & photos' },
+  { num: 4, title: 'Photos & AI Cost', sub: '4-angle photos, AI damage mark & estimate' },
+];
+
+const PHOTO_ANGLES = [
+  { key: 'FRONT', label: 'Front View' },
+  { key: 'REAR', label: 'Rear View' },
+  { key: 'LEFT', label: 'Left Side' },
+  { key: 'RIGHT', label: 'Right Side' },
 ];
 
 function ToggleCard({ number, title, subtitle, value, onValueChange, danger = false }) {
@@ -111,10 +119,39 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
   const [activeStep, setActiveStep] = useState(1);
   const [showSummary, setShowSummary] = useState(false);
   const [photos, setPhotos] = useState([]);
+  const [anglePhotos, setAnglePhotos] = useState({});
   const [uploadedUris, setUploadedUris] = useState([]);
 
+  const pickAnglePhoto = async (angleKey, fromCamera) => {
+    try {
+      const perm = fromCamera
+        ? await ImagePicker.requestCameraPermissionsAsync()
+        : await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        Alert.alert('Permission Required', 'Please grant camera/photo access to capture inspection photos.');
+        return;
+      }
+      const res = fromCamera
+        ? await ImagePicker.launchCameraAsync({ quality: 0.75 })
+        : await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ImagePicker.MediaTypeOptions.Images,
+            quality: 0.75,
+          });
+      if (res.canceled || !res.assets?.[0]) return;
+      const picked = res.assets[0];
+      const tagged = {
+        ...picked,
+        fileName: `${angleKey}_onsite_${Date.now()}.jpg`,
+      };
+      setAnglePhotos((prev) => ({ ...prev, [angleKey]: tagged }));
+    } catch (err) {
+      Alert.alert('Photo Error', getErrorMessage(err));
+    }
+  };
+
   const uploadPendingPhotos = async () => {
-    const pending = photos.filter((p) => !uploadedUris.includes(p.uri));
+    const allSelected = [...Object.values(anglePhotos).filter(Boolean), ...photos];
+    const pending = allSelected.filter((p) => !uploadedUris.includes(p.uri));
     if (pending.length === 0) return;
     const newlyUploaded = [];
     for (const asset of pending) {
@@ -127,6 +164,7 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
     }
     if (newlyUploaded.length > 0) {
       setUploadedUris((prev) => [...prev, ...newlyUploaded]);
+      await load();
     }
   };
 
@@ -347,29 +385,6 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
         </>
       ) : (
         <>
-          {/* Always-Visible PDPA-Safe AI Damage Inspector right above the 4-step wizard */}
-          <AiAssistantCard
-            claimId={claimId}
-            mode="damage"
-            onBeforeAnalyze={uploadPendingPhotos}
-            onApplyDamage={(ai) => {
-              setForm((prev) => ({
-                ...prev,
-                vehicleDrivable: ai.vehicleDrivable ?? prev.vehicleDrivable,
-                damageSeverity: ai.damageSeverity || prev.damageSeverity,
-                estimatedRepairCost: ai.suggestedEstimateRs ? String(ai.suggestedEstimateRs) : prev.estimatedRepairCost,
-                recommendation: ai.recommendation || prev.recommendation,
-                damagedParts: ai.damagedParts || prev.damagedParts,
-                damageDescription: ai.findingsSummary || prev.damageDescription,
-              }));
-              setActiveStep(4);
-              Alert.alert(
-                'AI Auto-Fill Complete',
-                'Damage severity, Rs. estimate, damaged parts & findings were filled into Step 4. Please review & submit!'
-              );
-            }}
-          />
-
           {/* Numbered 4-Step Interactive Wizard Bar */}
           <View style={[styles.stepperCard, SHADOW.card]}>
             <View style={styles.stepCirclesRow}>
@@ -552,19 +567,86 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
             </Card>
           )}
 
-          {/* STEP 4: PHOTOS -> DAMAGE & COST */}
+          {/* STEP 4: MULTI-ANGLE PHOTOS -> AI BEFORE-VS-AFTER MARKED INSPECTION -> DAMAGE & COST */}
           {activeStep === 4 && (
             <>
               <Card
-                title="4.1 Capture On-Site Damage Photos"
-                subtitle="Take or pick fresh site photos — tap Re-Run AI above anytime to include them"
+                title="4.1 Capture Damaged Vehicle Photos (4 Angles)"
+                subtitle="Step 1: Upload Front, Rear, Left & Right damaged photos first — AI will compare these against original policy photos and mark exact damaged zones"
               >
+                <View style={styles.angleGrid}>
+                  {PHOTO_ANGLES.map(({ key, label }) => {
+                    const localPhoto = anglePhotos[key];
+                    const existingDoc = (claim.documents || []).find(
+                      (d) => (d.fileName || '').toUpperCase().includes(key)
+                    );
+                    const previewUri = localPhoto?.uri || (existingDoc ? resolveFileUrl(existingDoc.fileUrl) : null);
+                    return (
+                      <View key={key} style={styles.angleSlot}>
+                        <Text style={styles.angleSlotLabel}>{label}</Text>
+                        {previewUri ? (
+                          <Image source={{ uri: previewUri }} style={styles.angleThumb} resizeMode="cover" />
+                        ) : (
+                          <View style={styles.angleEmpty}>
+                            <Ionicons name="camera-outline" size={20} color={COLORS.textSubtle} />
+                            <Text style={styles.angleEmptyTxt}>{key}</Text>
+                          </View>
+                        )}
+                        <View style={styles.angleBtnRow}>
+                          <TouchableOpacity
+                            style={styles.angleMiniBtn}
+                            onPress={() => pickAnglePhoto(key, true)}
+                          >
+                            <Ionicons name="camera" size={13} color={COLORS.navy} />
+                            <Text style={styles.angleMiniBtnTxt}>Cam</Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            style={styles.angleMiniBtn}
+                            onPress={() => pickAnglePhoto(key, false)}
+                          >
+                            <Ionicons name="images" size={13} color={COLORS.primary} />
+                            <Text style={styles.angleMiniBtnTxt}>Gallery</Text>
+                          </TouchableOpacity>
+                        </View>
+                      </View>
+                    );
+                  })}
+                </View>
+
                 <PhotoPickerField
                   photos={photos}
                   onChange={setPhotos}
-                  label="On-Site Inspection Photos (JPG, PNG, WEBP • max 10 MB)"
+                  label="Extra Close-Up Damage Photos (Optional)"
                 />
               </Card>
+
+              <AiAssistantCard
+                claimId={claimId}
+                mode="damage"
+                photoCount={
+                  Object.keys(anglePhotos).length +
+                  photos.length +
+                  (claim.documents?.length || 0)
+                }
+                onBeforeAnalyze={uploadPendingPhotos}
+                onApplyDamage={(ai) => {
+                  setForm((prev) => ({
+                    ...prev,
+                    vehicleDrivable: ai.vehicleDrivable ?? prev.vehicleDrivable,
+                    damageSeverity: ai.damageSeverity || prev.damageSeverity,
+                    estimatedRepairCost: ai.suggestedEstimateRs
+                      ? String(ai.suggestedEstimateRs)
+                      : prev.estimatedRepairCost,
+                    recommendation: ai.recommendation || prev.recommendation,
+                    damagedParts: ai.damagedParts || prev.damagedParts,
+                    damageDescription: ai.findingsSummary || prev.damageDescription,
+                  }));
+                  Alert.alert(
+                    'AI Auto-Fill Complete',
+                    'Severity, Sri Lanka 2026 Rs. estimate, damaged parts & findings were filled below. Review and tap Submit Report!'
+                  );
+                }}
+              />
 
               <Card title="4.2 Damage Assessment & Cost Estimate" subtitle="Review or edit AI-filled severity, repair estimate (Rs.), and findings">
                 <SelectPicker
@@ -582,7 +664,7 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
                   helper="Your independent field estimate in Sri Lankan Rupees"
                 />
                 <SelectPicker
-                  label="4.2c Assessor Recommendation"
+                  label="4.2c Field Officer Recommendation"
                   value={form.recommendation}
                   options={RECOMMENDATION_OPTIONS}
                   onChange={(v) => set('recommendation', v)}
@@ -602,7 +684,7 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
                   placeholder="Summarize physical inspection findings and damage consistency..."
                 />
                 <InputField
-                  label="4.2f Additional Assessor Notes (Optional)"
+                  label="4.2f Additional Field Officer Notes (Optional)"
                   value={form.notes}
                   onChangeText={(v) => set('notes', v)}
                   multiline
@@ -714,6 +796,59 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     marginBottom: 6,
   },
+  angleGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    marginBottom: 12,
+  },
+  angleSlot: {
+    width: '48%',
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.md,
+    padding: 8,
+  },
+  angleSlotLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: COLORS.navy,
+    marginBottom: 6,
+  },
+  angleThumb: {
+    width: '100%',
+    height: 82,
+    borderRadius: RADIUS.sm,
+    backgroundColor: '#e2e8f0',
+  },
+  angleEmpty: {
+    width: '100%',
+    height: 82,
+    borderRadius: RADIUS.sm,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: COLORS.borderStrong,
+    backgroundColor: '#ffffff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 3,
+  },
+  angleEmptyTxt: { fontSize: 10, fontWeight: '700', color: COLORS.textSubtle },
+  angleBtnRow: { flexDirection: 'row', gap: 6, marginTop: 6 },
+  angleMiniBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingVertical: 6,
+    borderRadius: RADIUS.sm,
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  angleMiniBtnTxt: { fontSize: 10, fontWeight: '700', color: COLORS.navy },
   summaryMetaRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',

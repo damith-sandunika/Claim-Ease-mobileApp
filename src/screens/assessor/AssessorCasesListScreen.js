@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
   FlatList,
+  Image,
   Linking,
   RefreshControl,
   StyleSheet,
@@ -14,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { claimApi } from '../../api';
 import { getErrorMessage } from '../../api/axiosInstance';
+import { resolveFileUrl } from '../../config/env';
 import PageTitleBanner from '../../components/PageTitleBanner';
 import { Button, EmptyState, LoadingView, StatusBadge } from '../../components/UI';
 import { COLORS, RADIUS, SHADOW } from '../../theme/tokens';
@@ -126,6 +128,13 @@ export default function AssessorCasesListScreen({ navigation, route }) {
             onPress={() => navigation.navigate('AssessorCaseDetail', { claimId: c.id })}
             style={[styles.card, SHADOW.card]}
           >
+            {c.vehicleImageUrl ? (
+              <Image
+                source={{ uri: resolveFileUrl(c.vehicleImageUrl) }}
+                style={{ width: '100%', height: 118, borderRadius: RADIUS.sm, marginBottom: 10, backgroundColor: '#e2e8f0' }}
+                resizeMode="cover"
+              />
+            ) : null}
             <View style={styles.topRow}>
               <View style={styles.vehChip}>
                 <Ionicons name="car-outline" size={14} color={COLORS.navy} />

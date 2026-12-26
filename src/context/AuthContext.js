@@ -96,8 +96,17 @@ export function AuthProvider({ children }) {
     return profile;
   };
 
+  const updateUserProfile = useCallback(async (updatedUser) => {
+    setUser(updatedUser);
+    try {
+      await SecureStore.setItemAsync(USER_KEY, JSON.stringify(updatedUser));
+    } catch {
+      // ignore
+    }
+  }, []);
+
   return (
-    <AuthContext.Provider value={{ user, branding, loading, login, googleLogin, register, logout }}>
+    <AuthContext.Provider value={{ user, branding, loading, login, googleLogin, register, logout, updateUserProfile }}>
       {children}
     </AuthContext.Provider>
   );

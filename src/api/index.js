@@ -13,6 +13,25 @@ export const settingsApi = {
   getBranding: () => api.get('/settings/branding').then((r) => r.data.data),
 };
 
+export const userApi = {
+  uploadMyAvatar: (asset) => {
+    const fd = new FormData();
+    const uri = asset.uri;
+    const filename = asset.fileName || uri.split('/').pop() || `avatar_${Date.now()}.jpg`;
+    const ext = filename.split('.').pop()?.toLowerCase() || 'jpg';
+    const mimeType =
+      asset.mimeType ||
+      (ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg');
+    fd.append('file', { uri, name: filename, type: mimeType });
+    return api
+      .post('/users/me/avatar', fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 45000,
+      })
+      .then((r) => r.data.data);
+  },
+};
+
 export const policyApi = {
   getAll: () => api.get('/policies').then((r) => r.data.data),
   getById: (id) => api.get(`/policies/${id}`).then((r) => r.data.data),

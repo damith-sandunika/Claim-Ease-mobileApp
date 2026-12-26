@@ -3,6 +3,7 @@ import { Image, Platform, StatusBar, StyleSheet, Text, TouchableOpacity, View } 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
+import { resolveFileUrl } from '../config/env';
 import { COLORS, RADIUS, SHADOW } from '../theme/tokens';
 import { ROLE_LABELS } from '../utils/constants';
 
@@ -43,6 +44,13 @@ export default function AppHeader({ onNotificationsPress, unreadCount = 0 }) {
               </Text>
             </View>
           </View>
+
+          {user?.profileImageUrl ? (
+            <Image
+              source={{ uri: resolveFileUrl(user.profileImageUrl) }}
+              style={styles.headerAvatar}
+            />
+          ) : null}
 
           {onNotificationsPress && (
             <TouchableOpacity onPress={onNotificationsPress} style={styles.bellBtn} activeOpacity={0.75}>
@@ -119,6 +127,14 @@ const styles = StyleSheet.create({
   logo: {
     width: 32,
     height: 32,
+  },
+  headerAvatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.45)',
+    backgroundColor: '#1e3a8a',
   },
   brandName: {
     color: '#ffffff',
