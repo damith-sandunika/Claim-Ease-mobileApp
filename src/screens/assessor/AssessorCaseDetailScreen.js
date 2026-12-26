@@ -709,35 +709,37 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
                   onChange={setPhotos}
                   label="Extra Close-Up Damage Photos (Optional)"
                 />
-              </Card>
 
-              <AiAssistantCard
-                claimId={claimId}
-                mode="damage"
-                photoCount={
-                  Object.keys(anglePhotos).length +
-                  photos.length +
-                  (claim.documents?.length || 0)
-                }
-                onBeforeAnalyze={uploadPendingPhotos}
-                onApplyDamage={(ai) => {
-                  setForm((prev) => ({
-                    ...prev,
-                    vehicleDrivable: ai.vehicleDrivable ?? prev.vehicleDrivable,
-                    damageSeverity: ai.damageSeverity || prev.damageSeverity,
-                    estimatedRepairCost: ai.suggestedEstimateRs
-                      ? String(ai.suggestedEstimateRs)
-                      : prev.estimatedRepairCost,
-                    recommendation: ai.recommendation || prev.recommendation,
-                    damagedParts: ai.damagedParts || prev.damagedParts,
-                    damageDescription: ai.findingsSummary || prev.damageDescription,
-                  }));
-                  Alert.alert(
-                    'AI Auto-Fill Complete',
-                    'Severity, Sri Lanka 2026 Rs. estimate, damaged parts & findings were filled below. Review and tap Submit Report!'
-                  );
-                }}
-              />
+                {/* Prominent "Inspect with AI" directly inside Step 4.1 right after photo upload */}
+                <AiAssistantCard
+                  claimId={claimId}
+                  mode="damage"
+                  embedded
+                  photoCount={
+                    Object.keys(anglePhotos).length +
+                    photos.length +
+                    (claim.documents?.length || 0)
+                  }
+                  onBeforeAnalyze={uploadPendingPhotos}
+                  onApplyDamage={(ai) => {
+                    setForm((prev) => ({
+                      ...prev,
+                      vehicleDrivable: ai.vehicleDrivable ?? prev.vehicleDrivable,
+                      damageSeverity: ai.damageSeverity || prev.damageSeverity,
+                      estimatedRepairCost: ai.suggestedEstimateRs
+                        ? String(ai.suggestedEstimateRs)
+                        : prev.estimatedRepairCost,
+                      recommendation: ai.recommendation || prev.recommendation,
+                      damagedParts: ai.damagedParts || prev.damagedParts,
+                      damageDescription: ai.findingsSummary || prev.damageDescription,
+                    }));
+                    Alert.alert(
+                      'AI Auto-Fill Complete',
+                      'Severity, Sri Lanka 2026 Rs. estimate, damaged parts & findings were filled below. Review and tap Submit Report!'
+                    );
+                  }}
+                />
+              </Card>
 
               <Card title="4.2 Damage Assessment & Cost Estimate" subtitle="Review or edit AI-filled severity, repair estimate (Rs.), and findings">
                 <SelectPicker
