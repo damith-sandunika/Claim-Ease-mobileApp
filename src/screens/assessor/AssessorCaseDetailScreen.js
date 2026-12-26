@@ -121,6 +121,58 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
   const [photos, setPhotos] = useState([]);
   const [anglePhotos, setAnglePhotos] = useState({});
   const [uploadedUris, setUploadedUris] = useState([]);
+  const [damagedItems, setDamagedItems] = useState([]);
+  const [manualPart, setManualPart] = useState({
+    partName: '',
+    angle: 'FRONT',
+    severity: 'MODERATE',
+    costRs: '',
+  });
+
+  const syncDamagedItemsToForm = (nextItems) => {
+    setDamagedItems(nextItems);
+    const formatted = nextItems
+      .map((item, idx) => {
+        const costTxt = item.costRs && Number(item.costRs) > 0 ? ` - Rs. ${Number(item.costRs).toLocaleString('en-LK')}` : '';
+        return `${idx + 1}. [${item.angle}] ${item.partName} (${item.severity})${costTxt}`;
+      })
+      .join(' | ');
+    const totalCost = nextItems.reduce((sum, item) => sum + (Number(item.costRs) || 0), 0);
+    setForm((prev) => ({
+      ...prev,
+      damagedParts: formatted,
+      estimatedRepairCost: totalCost > 0 ? String(totalCost) : prev.estimatedRepairCost,
+    }));
+  };
+
+  const handleAddManualPart = () => {
+    if (!manualPart.partName.trim()) {
+      Alert.alert('Part Name Required', 'Please enter the damaged part name (e.g. Radiator Support, Boot Lock).');
+      return;
+    }
+    const next = [
+      ...damagedItems,
+      {
+        id: `manual_${Date.now()}`,
+        partName: manualPart.partName.trim(),
+        angle: manualPart.angle,
+        severity: manualPart.severity,
+        costRs: manualPart.costRs.replace(/[^0-9]/g, ''),
+        source: 'MANUAL',
+      },
+    ];
+    syncDamagedItemsToForm(next);
+    setManualPart({ partName: '', angle: manualPart.angle, severity: 'MODERATE', costRs: '' });
+  };
+
+  const handleRemoveDamagedItem = (id) => {
+    syncDamagedItemsToForm(damagedItems.filter((x) => x.id !== id));
+  };
+
+  const handleUpdateDamagedItemCost = (id, costText) => {
+    const clean = costText.replace(/[^0-9]/g, '');
+    syncDamagedItemsToForm(damagedItems.map((x) => (x.id === id ? { ...x, costRs: clean } : x)));
+  };
 
   const pickAnglePhoto = async (angleKey, fromCamera) => {
     try {
@@ -722,54 +774,199 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
                   }
                   onBeforeAnalyze={uploadPendingPhotos}
                   onApplyDamage={(ai) => {
+                    const aiRows =
+                      Array.isArray(ai.damageMarkers) && ai.damageMarkers.length > 0
+                        ? ai.damageMarkers.map((m, idx) => ({
+                            id: `ai_${Date.now()}_${idx}`,
+                            partName: m.label || 'Damaged Part',
+                            angle: (m.angle || 'FRONT').toUpperCase(),
+                            severity: m.severity || ai.damageSeverity || 'MODERATE',
+                            costRs: m.estimatedPartCostRs != null ? String(Math.round(Number(m.estimatedPartCostRs))) : '',
+                            source: 'AI',
+                          }))
+                        : (ai.damagedParts || '')
+                            .split(',')
+                            .map((s) => s.trim())
+                            .filter(Boolean)
+                            .map((name, idx) => ({
+                              id: `ai_${Date.now()}_${idx}`,
+                              partName: name,
+                              angle: 'FRONT',
+                              severity: ai.damageSeverity || 'MODERATE',
+                              costRs: '',
+                              source: 'AI',
+                            }));
+
+                    const manualRows = damagedItems.filter((x) => x.source === 'MANUAL');
+                    const mergedRows = [...aiRows, ...manualRows];
+                    const formatted = mergedRows
+                      .map((item, idx) => {
+                        const costTxt =
+                          item.costRs && Number(item.costRs) > 0
+                            ? ` - Rs. ${Number(item.costRs).toLocaleString('en-LK')}`
+                            : '';
+                        return `${idx + 1}. [${item.angle}] ${item.partName} (${item.severity})${costTxt}`;
+                      })
+                      .join(' | ');
+                    const sumCost = mergedRows.reduce((s, r) => s + (Number(r.costRs) || 0), 0);
+
+                    setDamagedItems(mergedRows);
                     setForm((prev) => ({
                       ...prev,
                       vehicleDrivable: ai.vehicleDrivable ?? prev.vehicleDrivable,
                       damageSeverity: ai.damageSeverity || prev.damageSeverity,
-                      estimatedRepairCost: ai.suggestedEstimateRs
-                        ? String(ai.suggestedEstimateRs)
-                        : prev.estimatedRepairCost,
+                      estimatedRepairCost:
+                        sumCost > 0
+                          ? String(sumCost)
+                          : ai.suggestedEstimateRs
+                          ? String(ai.suggestedEstimateRs)
+                          : prev.estimatedRepairCost,
                       recommendation: ai.recommendation || prev.recommendation,
-                      damagedParts: ai.damagedParts || prev.damagedParts,
+                      damagedParts: formatted || ai.damagedParts || prev.damagedParts,
                       damageDescription: ai.findingsSummary || prev.damageDescription,
                     }));
                     Alert.alert(
                       'AI Auto-Fill Complete',
-                      'Severity, Sri Lanka 2026 Rs. estimate, damaged parts & findings were filled below. Review and tap Submit Report!'
+                      `${aiRows.length} damaged part(s) added individually below! You can edit costs, remove items, or manually add any missed parts.`
                     );
                   }}
                 />
               </Card>
 
-              <Card title="4.2 Damage Assessment & Cost Estimate" subtitle="Review or edit AI-filled severity, repair estimate (Rs.), and findings">
+              <Card
+                title="4.2 Itemized Damaged Parts (AI + Manual)"
+                subtitle="Each damaged part is listed separately — add any hidden or missed damage manually"
+              >
+                {damagedItems.length === 0 ? (
+                  <View style={styles.emptyPartsBox}>
+                    <Ionicons name="construct-outline" size={20} color={COLORS.textSubtle} />
+                    <Text style={styles.emptyPartsTxt}>
+                      No parts listed yet. Tap "Auto-Fill Step 4" above after AI Inspection, or add damaged parts manually below.
+                    </Text>
+                  </View>
+                ) : (
+                  <View style={{ marginBottom: 12 }}>
+                    {damagedItems.map((item, idx) => (
+                      <View key={item.id} style={styles.partRowCard}>
+                        <View style={styles.partRowTop}>
+                          <View style={styles.partNumCircle}>
+                            <Text style={styles.partNumTxt}>{idx + 1}</Text>
+                          </View>
+                          <View style={{ flex: 1 }}>
+                            <Text style={styles.partNameTxt}>{item.partName}</Text>
+                            <View style={styles.partBadgeLine}>
+                              <Text style={styles.partAngleChip}>{item.angle}</Text>
+                              <Text style={styles.partSevChip}>{item.severity}</Text>
+                              <Text
+                                style={[
+                                  styles.partSrcChip,
+                                  item.source === 'MANUAL' && styles.partSrcManual,
+                                ]}
+                              >
+                                {item.source === 'MANUAL' ? 'MANUAL' : 'AI'}
+                              </Text>
+                            </View>
+                          </View>
+                          <TouchableOpacity
+                            onPress={() => handleRemoveDamagedItem(item.id)}
+                            style={styles.partDelBtn}
+                          >
+                            <Ionicons name="trash-outline" size={16} color={COLORS.rose} />
+                          </TouchableOpacity>
+                        </View>
+                        <View style={styles.partCostRow}>
+                          <Text style={styles.partCostLabel}>Est. Part Cost (Rs.):</Text>
+                          <InputField
+                            value={item.costRs}
+                            onChangeText={(v) => handleUpdateDamagedItemCost(item.id, v)}
+                            keyboardType="numeric"
+                            placeholder="0"
+                            style={{ marginBottom: 0, flex: 1 }}
+                          />
+                        </View>
+                      </View>
+                    ))}
+                  </View>
+                )}
+
+                {/* Manual Add Missed Damage Part Box */}
+                <View style={styles.manualAddBox}>
+                  <Text style={styles.manualAddTitle}>+ Add Missed / Manual Damage Part</Text>
+                  <InputField
+                    label="Damaged Part Name"
+                    value={manualPart.partName}
+                    onChangeText={(v) => setManualPart((p) => ({ ...p, partName: v }))}
+                    placeholder="e.g., Boot Lock, Radiator Mount, Wiring Harness"
+                  />
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <View style={{ flex: 1 }}>
+                      <SelectPicker
+                        label="Angle"
+                        value={manualPart.angle}
+                        options={[
+                          { value: 'FRONT', label: 'FRONT' },
+                          { value: 'REAR', label: 'REAR' },
+                          { value: 'LEFT', label: 'LEFT' },
+                          { value: 'RIGHT', label: 'RIGHT' },
+                          { value: 'INTERNAL', label: 'INTERNAL / UNDERBODY' },
+                        ]}
+                        onChange={(v) => setManualPart((p) => ({ ...p, angle: v }))}
+                      />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <SelectPicker
+                        label="Severity"
+                        value={manualPart.severity}
+                        options={[
+                          { value: 'MINOR', label: 'MINOR' },
+                          { value: 'MODERATE', label: 'MODERATE' },
+                          { value: 'SEVERE', label: 'SEVERE' },
+                          { value: 'TOTAL_LOSS', label: 'TOTAL LOSS' },
+                        ]}
+                        onChange={(v) => setManualPart((p) => ({ ...p, severity: v }))}
+                      />
+                    </View>
+                  </View>
+                  <InputField
+                    label="Estimated Cost for This Part (Rs.)"
+                    value={manualPart.costRs}
+                    onChangeText={(v) => setManualPart((p) => ({ ...p, costRs: v }))}
+                    keyboardType="numeric"
+                    placeholder="e.g., 35000"
+                  />
+                  <Button
+                    title="Add Damaged Part"
+                    variant="secondary"
+                    size="sm"
+                    icon={<Ionicons name="add-circle-outline" size={16} color={COLORS.navy} />}
+                    onPress={handleAddManualPart}
+                  />
+                </View>
+              </Card>
+
+              <Card title="4.3 Overall Damage Valuation & Findings" subtitle="Review overall severity, total Rs. estimate (auto-summed from parts), and report notes">
                 <SelectPicker
-                  label="4.2a Damage Severity"
+                  label="4.3a Overall Damage Severity"
                   value={form.damageSeverity}
                   options={SEVERITY_OPTIONS}
                   onChange={(v) => set('damageSeverity', v)}
                 />
                 <InputField
-                  label="4.2b Estimated Repair Cost (Rs.) *"
+                  label="4.3b Total Estimated Repair Cost (Rs.) *"
                   value={form.estimatedRepairCost}
                   onChangeText={(v) => set('estimatedRepairCost', v)}
                   keyboardType="numeric"
                   placeholder="e.g., 185000"
-                  helper="Your independent field estimate in Sri Lankan Rupees"
+                  helper="Auto-summed from itemized parts above (editable)"
                 />
                 <SelectPicker
-                  label="4.2c Field Officer Recommendation"
+                  label="4.3c Field Officer Recommendation"
                   value={form.recommendation}
                   options={RECOMMENDATION_OPTIONS}
                   onChange={(v) => set('recommendation', v)}
                 />
                 <InputField
-                  label="4.2d Damaged Parts List"
-                  value={form.damagedParts}
-                  onChangeText={(v) => set('damagedParts', v)}
-                  placeholder="Front bumper, left headlamp, radiator grille..."
-                />
-                <InputField
-                  label="4.2e Detailed Inspection Findings *"
+                  label="4.3d Detailed Inspection Findings *"
                   value={form.damageDescription}
                   onChangeText={(v) => set('damageDescription', v)}
                   multiline
@@ -777,7 +974,7 @@ export default function AssessorCaseDetailScreen({ route, navigation }) {
                   placeholder="Summarize physical inspection findings and damage consistency..."
                 />
                 <InputField
-                  label="4.2f Additional Field Officer Notes (Optional)"
+                  label="4.3e Additional Field Officer Notes (Optional)"
                   value={form.notes}
                   onChangeText={(v) => set('notes', v)}
                   multiline
@@ -1072,6 +1269,108 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
   },
   angleMiniBtnTxt: { fontSize: 10, fontWeight: '700', color: COLORS.navy },
+  emptyPartsBox: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 14,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: COLORS.borderStrong,
+    backgroundColor: COLORS.surface,
+    marginBottom: 12,
+    gap: 6,
+  },
+  emptyPartsTxt: {
+    fontSize: 11,
+    color: COLORS.textMuted,
+    textAlign: 'center',
+    lineHeight: 16,
+  },
+  partRowCard: {
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.md,
+    backgroundColor: '#ffffff',
+    padding: 10,
+    marginBottom: 8,
+  },
+  partRowTop: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    marginBottom: 8,
+  },
+  partNumCircle: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: COLORS.navy,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 2,
+  },
+  partNumTxt: { color: '#ffffff', fontSize: 11, fontWeight: '900' },
+  partNameTxt: { fontSize: 13, fontWeight: '800', color: COLORS.text },
+  partBadgeLine: { flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginTop: 4 },
+  partAngleChip: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: COLORS.primary,
+    backgroundColor: COLORS.primarySoft,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    overflow: 'hidden',
+  },
+  partSevChip: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: COLORS.rose,
+    backgroundColor: '#ffe4e6',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    overflow: 'hidden',
+  },
+  partSrcChip: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: COLORS.indigo,
+    backgroundColor: COLORS.indigoBg,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    overflow: 'hidden',
+  },
+  partSrcManual: {
+    color: COLORS.emerald,
+    backgroundColor: COLORS.emeraldBg,
+  },
+  partDelBtn: {
+    padding: 6,
+    borderRadius: RADIUS.sm,
+    backgroundColor: '#fff1f2',
+  },
+  partCostRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  partCostLabel: { fontSize: 11, fontWeight: '700', color: COLORS.textMuted },
+  manualAddBox: {
+    backgroundColor: '#f8fafc',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: RADIUS.md,
+    padding: 12,
+  },
+  manualAddTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: COLORS.navy,
+    marginBottom: 8,
+  },
   summaryMetaRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
